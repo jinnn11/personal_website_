@@ -384,6 +384,11 @@ button {
   line-height: 1.3;
   color: var(--ink-2);
   font-variation-settings: "opsz" 40, "SOFT" 40;
+  text-wrap: pretty;
+}
+
+.front-dek .nobr {
+  white-space: nowrap;
 }
 
 .front-cta {
