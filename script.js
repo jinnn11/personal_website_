@@ -114,7 +114,7 @@
     ["gpt-oss-20b", "", 94.5, 94.2]
   ];
 
-  // Fig. 1 readout: Apple's release for the quarter ended March 29, 2025 (validation set), Llama-3.1-8B's
+  // Fig. 4 readout: Apple's release for the quarter ended March 29, 2025 (validation set), Llama-3.1-8B's
   // replies under each prompt, graded against the 10-Q's XBRL values.
   // [10-Q value, v1 reply, v1 correct, v2 value, v2 unit, v2 value as printed]
   var READ = [
@@ -132,6 +132,36 @@
     "Prompt v1, asking for raw dollars: Llama-3.1-8B replied 95359 for total net sales and 24780 for net income, a million times smaller than the 10-Q’s 95,359,000,000 and 24,780,000,000, and 1.65 for diluted EPS, which matches.",
     "Prompt v2, value plus unit: Llama-3.1-8B replied 95359 and 24780 in millions, which code converts to 95,359,000,000 and 24,780,000,000, both matching the 10-Q, and 1.65 for diluted EPS, which matches."
   ];
+
+  // Fig. 1, video recommender (kuairec-two-stage, results/headline.json): Recall@100 of each retriever on the
+  // logged test (6,832 users' later views) and with full information (1,411 users who saw nearly every video).
+  // [name, logged, full information, highlight]
+  var KR = [
+    ["Two-tower", 0.0142, 0.2633, "pub"],
+    ["Two-tower, no log-Q", 0.0138, 0.1314, ""],
+    ["Random", 0.0115, 0.0546, ""],
+    ["Item-kNN", 0.0108, 0.3585, "cor"],
+    ["Popularity", 0.0071, 0.3163, ""]
+  ];
+
+  // Fig. 2, ad targeting (criteo-exposure-uplift, docs/data/curves.json; primary estimator HT-design, user
+  // budgets, r = 1): incremental visits per 1,000 evaluation users when a ranking targets its top 1%, 2%, ..., 50%
+  var CR_UPLIFT = [2.79, 4.37, 5.63, 6.51, 7.25, 7.74, 8.11, 8.45, 8.60, 8.75, 8.96, 9.18, 9.24, 9.38, 9.47, 9.53, 9.65, 9.77, 9.87, 9.93,
+    10.03, 10.06, 10.10, 10.13, 10.16, 10.18, 10.13, 10.18, 10.21, 10.22, 10.22, 10.25, 10.25, 10.25, 10.26, 10.29, 10.29, 10.34, 10.35, 10.34,
+    10.34, 10.33, 10.36, 10.39, 10.42, 10.42, 10.43, 10.42, 10.43, 10.43];   // best uplift model (ITT*, DR-learner)
+  var CR_REACH = [1.55, 2.66, 3.54, 4.23, 4.97, 5.50, 6.08, 6.65, 7.10, 7.52, 7.77, 7.98, 8.21, 8.45, 8.69, 8.82, 8.97, 9.10, 9.16, 9.21,
+    9.29, 9.33, 9.42, 9.60, 9.66, 9.72, 9.76, 9.84, 9.90, 9.97, 9.96, 9.97, 9.97, 9.99, 9.99, 10.09, 10.11, 10.16, 10.15, 10.23,
+    10.25, 10.28, 10.32, 10.37, 10.39, 10.41, 10.44, 10.50, 10.53, 10.54];   // reach model fit on treated non-visitors (P4b)
+  var CR_RANDOM = [0.11, 0.21, 0.35, 0.51, 0.57, 0.68, 0.80, 0.94, 1.04, 1.12, 1.25, 1.32, 1.44, 1.52, 1.65, 1.73, 1.82, 1.94, 2.01, 2.10,
+    2.14, 2.26, 2.35, 2.46, 2.54, 2.61, 2.77, 2.88, 3.00, 3.08, 3.17, 3.29, 3.41, 3.55, 3.67, 3.79, 3.87, 3.95, 4.02, 4.14,
+    4.21, 4.33, 4.47, 4.58, 4.68, 4.83, 4.95, 5.04, 5.18, 5.33];   // random ranking (P0)
+
+  // Fig. 3, price ranges (cook-county-avm-conformal, results/coverage_grid.json): share of validated 2021-2025
+  // sales inside the 90% range, by predicted-price decile. One width for every home = split conformal (SCP-A);
+  // a width per tier = Mondrian conformal by decile (MCP-dec).
+  var CC_ONE = [60.7, 74.7, 87.0, 92.2, 95.5, 96.9, 97.7, 97.8, 97.5, 96.6];
+  var CC_TIER = [88.6, 88.9, 87.6, 86.8, 86.8, 86.9, 88.9, 88.3, 88.5, 88.5];
+  var CC_N = [18615, 18548, 17314, 17686, 18785, 18739, 19969, 21636, 20829, 22117];
 
   /* ------------------------------------------------------------------
      Tooltip and toast
@@ -156,7 +186,7 @@
   // back, and the tooltip gives the exact numbers. On touch, a tap does the same and a tap
   // elsewhere (or a scroll) clears it.
   function hoverMarks(box, sel, tipFor, onChange) {
-    if (!box) return;
+    if (!box) return null;
     var hot = null;
     $$(sel, box).forEach(function (n) { n.setAttribute("data-hover-item", ""); });
     function set(item, x, y) {
@@ -176,6 +206,7 @@
     box.addEventListener("pointerleave", function (e) { if (e.pointerType !== "touch") set(null); });
     document.addEventListener("pointerdown", function (e) { if (hot && !box.contains(e.target)) set(null); });
     window.addEventListener("scroll", function () { if (hot) set(null); }, { passive: true });
+    return { clear: function () { if (hot) set(null); } };
   }
   function signedNum(v, d) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(d); }
 
@@ -307,7 +338,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 2: every operator's 2025 skill, as published and corrected
+     Fig. 5: every operator's 2025 skill, as published and corrected
      ------------------------------------------------------------------ */
 
   function initSwarm() {
@@ -673,7 +704,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 3: scroll-driven line chart for Finding 02
+     Fig. 6: scroll-driven line chart for Finding 05
      ------------------------------------------------------------------ */
 
   function initScrolly() {
@@ -833,7 +864,7 @@
     function setHeader(sc, i) {
       if (titleEl) titleEl.textContent = sc.title;
       if (subEl) subEl.textContent = sc.sub;
-      if (labelEl) labelEl.textContent = "Fig. 3 · Step " + (i + 1) + " of " + SCENES.length;
+      if (labelEl) labelEl.textContent = (labelEl.getAttribute("data-fig") || "Fig.") + " · Step " + (i + 1) + " of " + SCENES.length;
       if (legendCor) legendCor.classList.toggle("is-off", !sc.cor);
       host.setAttribute("aria-label", sc.aria);
       pathCor.classList.toggle("is-dashed", !!sc.dashed);
@@ -970,7 +1001,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 4: waffles and the 51 misses
+     Fig. 8: waffles, the 51 missed pairs and where the misses landed
      ------------------------------------------------------------------ */
 
   function initWaffles() {
@@ -994,9 +1025,9 @@
       }
     });
     var plate = $("#finding-probes .plate");
-    hoverMarks(plate, ".waffle-block, .zero-row, .meter-row", function (b) {
-      if (b.classList.contains("zero-row")) return "<strong>Paired spatial queries</strong>0 of 51 left/right pairs had both sides right";
-      if (b.classList.contains("meter-row")) return "<strong>SAM given ground-truth boxes</strong>" + $(".meter-value", b).textContent + " correct: the outline step works";
+    hoverMarks(plate, ".waffle-block, .zero-row, .bar-row", function (b) {
+      if (b.classList.contains("zero-row")) return "<strong>Paired left/right prompts</strong>0 of 51 pairs had both sides right";
+      if (b.classList.contains("bar-row")) return b.getAttribute("data-tip");
       return "<strong>" + $(".waffle-label", b).textContent + "</strong>" + $(".waffle-value", b).textContent + " answered correctly";
     });
     if (reduceMotion) { if (plate) plate.classList.add("is-in"); return; }
@@ -1004,7 +1035,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 5: the retraining loop, with a runner that lights each stage
+     Fig. 7: the retraining loop, with a runner that lights each stage
      ------------------------------------------------------------------ */
 
   function initLoop() {
@@ -1089,7 +1120,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 5b, 6, 1: before/after bars, CT slices and dot plot, SEC scorecard
+     Fig. 7b, 9, 4: before/after bars, CT slices and dot plot, SEC scorecard
      ------------------------------------------------------------------ */
 
   function initSmallFigures() {
@@ -1200,7 +1231,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 1 readout: one release read under two prompts. Rows are read,
+     Fig. 4 readout: one release read under two prompts. Rows are read,
      the reply is typed, then checked against the 10-Q; it alternates
      v1 and v2 while on screen until a tab is pressed.
      ------------------------------------------------------------------ */
@@ -1312,6 +1343,285 @@
       if (visible && auto) play(ver);
       else if (!visible) finish(ver);
     }, { threshold: 0.35 }).observe(host);
+  }
+
+  /* ------------------------------------------------------------------
+     Figs. 1-3: shared helpers. Each chart redraws at its own width,
+     and the bar panels grow in when they come into view.
+     ------------------------------------------------------------------ */
+
+  function redrawOnResize(host, draw) {
+    var lastW = host.clientWidth;
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(function () {
+        if (Math.abs(host.clientWidth - lastW) < 1) return;
+        lastW = host.clientWidth;
+        draw();
+      }).observe(host);
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  }
+
+  function svgText(parent, attrs, text) {
+    var t = svgEl("text", attrs, parent);
+    t.textContent = text;
+    return t;
+  }
+
+  function table(name, head, rows, note) {
+    var box = $('[data-table="' + name + '"]');
+    if (!box) return;
+    box.innerHTML = "<table><thead><tr>" + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") +
+      "</tbody></table>" + (note ? '<p class="plate-note">' + note + "</p>" : "");
+  }
+
+  function initBars() {
+    $$(".bars[data-bars]").forEach(function (b) {
+      if (reduceMotion) b.classList.add("is-in");
+      else onVisible(b, function () { b.classList.add("is-in"); });
+      hoverMarks(b, ".bar-row", function (row) { return row.getAttribute("data-tip"); });
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Fig. 1: each retriever's rank on the logged test and with full
+     information, one line per retriever
+     ------------------------------------------------------------------ */
+
+  var ORD = ["1st", "2nd", "3rd", "4th", "5th"];
+  function ranksBy(col) {
+    var r = [];
+    KR.map(function (d, i) { return i; })
+      .sort(function (a, b) { return KR[b][col] - KR[a][col]; })
+      .forEach(function (i, k) { r[i] = k; });
+    return r;
+  }
+
+  function initBump() {
+    var host = $('[data-chart="bump"]');
+    if (!host) return;
+    var rL = ranksBy(1), rR = ranksBy(2);
+    var svg = svgEl("svg", { class: "chart-svg", "aria-hidden": "true" }, host);
+    var hover = hoverMarks(host, ".bump-model", function (g) {
+      var i = parseInt(g.getAttribute("data-i"), 10), d = KR[i];
+      return "<strong>" + d[0] + "</strong>Logged test: " + ORD[rL[i]] + " of 5" +
+        "<br>Full information: " + ORD[rR[i]] + " of 5" +
+        '<br><span class="tip-mono">Recall@100 ' + d[1].toFixed(4) + " \u2192 " + d[2].toFixed(4) + "</span>";
+    });
+
+    function draw() {
+      if (hover) hover.clear();
+      svg.textContent = "";
+      var W = host.clientWidth, H = host.clientHeight;
+      if (!W || !H) return;
+      // room for the longest name on each side, measured in the page's own font; on a narrow plate the
+      // names shrink (to 10.5px at most) so the lines keep at least 60px between the two columns
+      var probe = svgText(svg, { class: "t-text bump-name t-strong" }, KR[1][0]);
+      var nameW = probe.getComputedTextLength();
+      svg.textContent = "";
+      var fs = clamp(13 * (W - 60) / (2 * (nameW + 14)), 10.5, 13);
+      var lab = Math.ceil(nameW * fs / 13 + 14);
+      var xL = lab, xR = W - lab;
+      var two = xR - xL < 200;
+      var top = two ? 44 : 32, bottom = H - 10;
+      var step = (bottom - top) / (KR.length - 1);
+      (two ? ["LOGGED", "TEST"] : ["LOGGED TEST"]).forEach(function (s, k) {
+        svgText(svg, { class: "t-head", x: xL + 5, y: 11 + k * 13, "text-anchor": "end" }, s);
+      });
+      (two ? ["FULL", "INFORMATION"] : ["FULL INFORMATION"]).forEach(function (s, k) {
+        svgText(svg, { class: "t-head", x: xR - 5, y: 11 + k * 13 }, s);
+      });
+      KR.forEach(function (d, i) {
+        var y1 = top + rL[i] * step, y2 = top + rR[i] * step, mx = (xL + xR) / 2;
+        var path = "M" + xL + "," + y1.toFixed(1) + " C" + mx.toFixed(1) + "," + y1.toFixed(1) + " " + mx.toFixed(1) + "," + y2.toFixed(1) + " " + xR + "," + y2.toFixed(1);
+        var g = svgEl("g", { class: "bump-model" + (d[3] ? " is-" + d[3] : ""), "data-i": String(i), "data-hover-item": "" }, svg);
+        svgEl("path", { class: "bump-hit", d: path }, g);
+        svgEl("path", { class: "bump-line", d: path, pathLength: "1", style: "--delay: " + (i * 110) + "ms" }, g);
+        svgEl("circle", { class: "bump-dot", cx: xL, cy: y1.toFixed(1), r: 5 }, g);
+        svgEl("circle", { class: "bump-dot", cx: xR, cy: y2.toFixed(1), r: 5 }, g);
+        svgText(g, { class: "t-text bump-name", x: xL - 11, y: (y1 + 4.5).toFixed(1), "text-anchor": "end", style: "font-size: " + fs.toFixed(1) + "px" }, d[0]);
+        svgText(g, { class: "t-text bump-name", x: xR + 11, y: (y2 + 4.5).toFixed(1), style: "font-size: " + fs.toFixed(1) + "px" }, d[0]);
+      });
+    }
+
+    draw();
+    redrawOnResize(host, draw);
+    if (reduceMotion) host.classList.add("is-in");
+    else onVisible(host, function () { host.classList.add("is-in"); });
+
+    table("bump", ["Retriever", "Logged test", "Rank", "Full information", "Rank"],
+      KR.map(function (d, i) { return [d[0], d[1].toFixed(4), ORD[rL[i]], d[2].toFixed(4), ORD[rR[i]]]; }),
+      "Recall@100: liked videos in the top 100, divided by the smaller of 100 and the user’s number of liked videos. Absolute values are not comparable across the two tests, which use different video pools.");
+  }
+
+  /* ------------------------------------------------------------------
+     Fig. 2: extra visits as each ranking targets more users; the hover
+     guide gives all three values at the nearest budget
+     ------------------------------------------------------------------ */
+
+  function initCurve() {
+    var host = $('[data-chart="curve"]');
+    if (!host) return;
+    var N = CR_UPLIFT.length, XMAX = N, YMAX = 11;
+    var SERIES = [[CR_UPLIFT, "pt-cor", "Best uplift model"], [CR_REACH, "pt-pub", "Only predicts who sees the ad"], [CR_RANDOM, "pt-rand", "Random"]];
+    var svg = svgEl("svg", { class: "chart-svg", "aria-hidden": "true" }, host);
+    var gGrid = svgEl("g", null, svg);
+    var gLines = svgEl("g", null, svg);
+    var pRand = svgEl("path", { class: "line-rand" }, gLines);
+    var pReach = svgEl("path", { class: "line-pub" }, gLines);
+    var pUp = svgEl("path", { class: "line-cor" }, gLines);
+    var gMark = svgEl("g", null, svg);
+    var gHover = svgEl("g", null, svg);
+    var W = 0, H = 0, m = { l: 30, r: 10, t: 10, b: 26 }, hoverI = -1;
+
+    function X(u) { return m.l + u / XMAX * (W - m.l - m.r); }
+    function Y(v) { return m.t + (1 - v / YMAX) * (H - m.t - m.b); }
+    function line(vals) {
+      return "M" + X(0).toFixed(1) + "," + Y(0).toFixed(1) +
+        vals.map(function (v, i) { return " L" + X(i + 1).toFixed(1) + "," + Y(v).toFixed(1); }).join("");
+    }
+
+    function draw() {
+      clearHover();
+      W = host.clientWidth;
+      H = host.clientHeight;
+      if (!W || !H) return;
+      gGrid.textContent = "";
+      gMark.textContent = "";
+      [0, 2, 4, 6, 8, 10].forEach(function (v) {
+        var y = Y(v);
+        svgEl("line", { class: v ? "gridline" : "baseline", x1: m.l, x2: W - m.r, y1: y, y2: y }, gGrid);
+        svgText(gGrid, { x: m.l - 8, y: y + 4, "text-anchor": "end" }, String(v));
+      });
+      [0, 10, 20, 30, 40, 50].forEach(function (u) {
+        svgText(gGrid, { x: X(u), y: H - m.b + 17, "text-anchor": u ? (u === XMAX ? "end" : "middle") : "start" }, u + "%");
+      });
+      pRand.setAttribute("d", line(CR_RANDOM));
+      pReach.setAttribute("d", line(CR_REACH));
+      pUp.setAttribute("d", line(CR_UPLIFT));
+      // The 10% budget: the three values there and what they mean
+      var x10 = X(10);
+      svgEl("line", { class: "mark-line", x1: x10, x2: x10, y1: m.t, y2: H - m.b }, gMark);
+      SERIES.forEach(function (s) { svgEl("circle", { class: s[1], cx: x10, cy: Y(s[0][9]), r: 3.5 }, gMark); });
+      var wide = W >= 470;
+      var note = wide ? ["At 10% of users, the model that only predicts", "who sees the ad gets 84% of the best model’s gain"] :
+        ["At 10% of users, reach alone", "gets 84% of the best gain"];
+      note.forEach(function (s, k) {
+        svgText(gMark, { class: "t-text halo" + (k ? "" : " t-ink t-strong"), x: x10 + 9, y: (Y(6.7) + k * 16).toFixed(1) }, s);
+      });
+    }
+
+    function clearHover() {
+      if (hoverI < 0) return;
+      hoverI = -1;
+      gHover.textContent = "";
+      hideTip();
+    }
+    function hoverAt(e) {
+      if (!W) return;
+      var r = host.getBoundingClientRect();
+      var x = e.clientX - r.left;
+      if (x < m.l - 10 || x > W - m.r + 10) { clearHover(); return; }
+      var u = clamp(Math.round((x - m.l) / (W - m.l - m.r) * XMAX), 1, N);
+      if (u - 1 !== hoverI) {
+        gHover.textContent = "";
+        hoverI = u - 1;
+        var gx = X(u);
+        svgEl("line", { class: "hover-guide", x1: gx, x2: gx, y1: m.t, y2: H - m.b }, gHover);
+        SERIES.forEach(function (s) { svgEl("circle", { class: s[1], cx: gx, cy: Y(s[0][hoverI]), r: 5 }, gHover); });
+      }
+      var i = hoverI;
+      showTip("<strong>Top " + u + "% of users targeted</strong>" + SERIES.map(function (s) { return s[2] + ": " + s[0][i].toFixed(2); }).join("<br>") +
+        '<br><span class="tip-mono">extra visits per 1,000 users</span>', r.left + X(u), r.top + Y(Math.max(CR_UPLIFT[i], CR_REACH[i])));
+    }
+    host.addEventListener("pointermove", hoverAt);
+    host.addEventListener("pointerdown", hoverAt);
+    host.addEventListener("pointerleave", function (e) { if (e.pointerType !== "touch") clearHover(); });
+    document.addEventListener("pointerdown", function (e) { if (hoverI >= 0 && !host.contains(e.target)) clearHover(); });
+    window.addEventListener("scroll", clearHover, { passive: true });
+
+    draw();
+    redrawOnResize(host, draw);
+
+    table("curve", ["Users targeted", "Best uplift model", "Only predicts who sees the ad", "Random"],
+      [1, 5, 10, 20, 30, 40, 50].map(function (u) {
+        return [u + "%", CR_UPLIFT[u - 1].toFixed(2), CR_REACH[u - 1].toFixed(2), CR_RANDOM[u - 1].toFixed(2)];
+      }),
+      "Extra visits per 1,000 test users, on Criteo’s released data, with the pre-registered estimator. At 10%, the reach-only model gets 83.9% of the best uplift model’s gain over random targeting.");
+  }
+
+  /* ------------------------------------------------------------------
+     Fig. 3: how often sales land inside the 90% range, by price tier
+     ------------------------------------------------------------------ */
+
+  function initTiers() {
+    var host = $('[data-chart="tiers"]');
+    if (!host) return;
+    var svg = svgEl("svg", { class: "chart-svg", "aria-hidden": "true" }, host);
+    var band = svgEl("rect", { class: "tier-band" });  // the hovered tier's column, behind the grid
+    var hover = hoverMarks(host, ".tier", function (g) {
+      var i = parseInt(g.getAttribute("data-i"), 10);
+      return "<strong>Tier " + (i + 1) + " of 10" + (i === 0 ? ", the cheapest" : i === 9 ? ", the priciest" : "") + "</strong>" +
+        "One width for every home: " + CC_ONE[i].toFixed(1) + "%<br>A width per tier: " + CC_TIER[i].toFixed(1) + "%" +
+        '<br><span class="tip-mono">' + CC_N[i].toLocaleString("en-US") + " sales</span>";
+    }, function (hot) {
+      var hit = hot && $(".tier-hit", hot);
+      if (!hit) { band.setAttribute("width", 0); return; }
+      ["x", "y", "width", "height"].forEach(function (a) { band.setAttribute(a, hit.getAttribute(a)); });
+    });
+
+    function draw() {
+      if (hover) hover.clear();
+      svg.textContent = "";
+      var W = host.clientWidth, H = host.clientHeight;
+      if (!W || !H) return;
+      var m = { l: 38, r: 6, t: 8, b: 40 };
+      var bw = (W - m.l - m.r) / 10;
+      function X(i) { return m.l + (i + 0.5) * bw; }
+      function Y(v) { return m.t + (1 - (v - 50) / 50) * (H - m.t - m.b); }
+      band.setAttribute("width", 0);
+      svg.appendChild(band);
+      var gGrid = svgEl("g", null, svg);
+      var gTiers = svgEl("g", null, svg);
+      var gLines = svgEl("g", null, svg);
+      var gNotes = svgEl("g", null, svg);
+      [50, 60, 70, 80, 90, 100].forEach(function (v) {
+        if (v !== 90) svgEl("line", { class: v === 50 ? "baseline" : "gridline", x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, gGrid);
+        svgText(gGrid, { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" }, v + "%");
+      });
+      for (var i = 0; i < 10; i++) svgText(gGrid, { x: X(i), y: H - m.b + 16, "text-anchor": "middle" }, String(i + 1));
+      svgText(gGrid, { class: "t-text", x: m.l, y: H - m.b + 34 }, "← Cheapest");
+      svgText(gGrid, { class: "t-text", x: W - m.r, y: H - m.b + 34, "text-anchor": "end" }, "Priciest →");
+      // a column per tier: the hover target, with both dots
+      for (var k = 0; k < 10; k++) {
+        var g = svgEl("g", { class: "tier", "data-i": String(k), "data-hover-item": "" }, gTiers);
+        svgEl("rect", { class: "tier-hit", x: (X(k) - bw / 2).toFixed(1), y: m.t, width: bw.toFixed(1), height: H - m.t - m.b }, g);
+      }
+      svgEl("line", { class: "zero-line", x1: m.l, x2: W - m.r, y1: Y(90), y2: Y(90) }, gLines);
+      function poly(vals) { return vals.map(function (v, j) { return (j ? "L" : "M") + X(j).toFixed(1) + "," + Y(v).toFixed(1); }).join(" "); }
+      svgEl("path", { class: "line-cor tier-line", d: poly(CC_TIER) }, gLines);
+      svgEl("path", { class: "line-pub tier-line", d: poly(CC_ONE) }, gLines);
+      $$(".tier", gTiers).forEach(function (g, j) {
+        svgEl("circle", { class: "pt-cor", cx: X(j).toFixed(1), cy: Y(CC_TIER[j]).toFixed(1), r: 4.5 }, g);
+        svgEl("circle", { class: "pt-pub", cx: X(j).toFixed(1), cy: Y(CC_ONE[j]).toFixed(1), r: 4.5 }, g);
+      });
+      // the dots sit above the lines, so the tier groups move to the top
+      svg.appendChild(gTiers);
+      svg.appendChild(gNotes);
+      svgText(gNotes, { class: "t-text halo", x: m.l + 4, y: Y(90) - 7 }, "90% target");
+      svgText(gNotes, { class: "t-text t-ink t-strong halo", x: X(0) + 9, y: Y(CC_ONE[0]) + 4 }, CC_ONE[0].toFixed(1) + "%");
+      svgText(gNotes, { class: "t-text t-ink t-strong halo", x: X(9) + 4, y: Y(CC_ONE[9]) + 17, "text-anchor": "end" }, CC_ONE[9].toFixed(1) + "%");
+    }
+
+    draw();
+    redrawOnResize(host, draw);
+
+    table("tiers", ["Price tier", "Sales", "One width for every home", "A width per tier"],
+      CC_ONE.map(function (v, i) {
+        return [(i + 1) + (i === 0 ? " (cheapest)" : i === 9 ? " (priciest)" : ""), CC_N[i].toLocaleString("en-US"), v.toFixed(1) + "%", CC_TIER[i].toFixed(1) + "%"];
+      }),
+      "Validated sales, 2021–2025 pooled; tiers are tenths of the predicted price. One width for every home: split conformal. A width per tier: Mondrian conformal by tier.");
   }
 
   /* ------------------------------------------------------------------
@@ -1460,6 +1770,10 @@
     initMasthead();
     initIndex();
     initReveal();
+    initBump();
+    initCurve();
+    initTiers();
+    initBars();
     initSwarm();
     initScrolly();
     initWaffles();
