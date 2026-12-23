@@ -42,6 +42,23 @@
     io.observe(node);
   }
 
+  // Each line and dot chart is drawn in px at the size of its box. The viewBox keeps it whole if the box
+  // changes size anyway, as it does on paper, where the charts are drawn again at about a page's width.
+  var PAPER = [660, 300];
+  var forPaper = false;
+  var charts = [];
+  function chartSize(host, svg) {
+    var W = host.clientWidth, H = host.clientHeight;
+    if (forPaper && W && H) { W = PAPER[0]; H = Math.min(H, PAPER[1]); }
+    if (W && H) svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    return [W, H];
+  }
+  function drawCharts(paper) {
+    forPaper = paper;
+    charts.forEach(function (draw) { draw(); });
+    forPaper = false;
+  }
+
   /* ------------------------------------------------------------------
      Data
      ------------------------------------------------------------------ */
@@ -99,13 +116,7 @@
   var SWPP_PUB = [2.5839, 3.3458, 3.2465, 3.4443, 4.0468, 3.6895, 3.721, 2.9489, 2.0169, 7.774];
   var SWPP_COR = [2.5839, 3.3458, 3.2465, 3.4443, 4.0468, 3.6895, 3.721, 2.9489, 2.0169, 2.0415];
 
-  var CT = [
-    ["3D-to-2D compressor + ResNet-18", 0.957, true],
-    ["Depth statistics + ResNet-18", 0.86],
-    ["2.5D ResNet-18", 0.789],
-    ["Models Genesis U-Net", 0.729],
-    ["Small 3D CNN", 0.657]
-  ];
+  // SEC benchmark, five open models on the same releases: [model, mode, prompt v1 %, prompt v2 %]
   var SEC = [
     ["Llama-3.1-8B", "", 44.4, 85.0],
     ["Qwen3-8B", "no thinking", 67.9, 88.7],
@@ -114,7 +125,7 @@
     ["gpt-oss-20b", "", 94.5, 94.2]
   ];
 
-  // Fig. 4 readout: Apple's release for the quarter ended March 29, 2025 (validation set), Llama-3.1-8B's
+  // Fig. 3 readout: Apple's release for the quarter ended March 29, 2025 (validation set), Llama-3.1-8B's
   // replies under each prompt, graded against the 10-Q's XBRL values.
   // [10-Q value, v1 reply, v1 correct, v2 value, v2 unit, v2 value as printed]
   var READ = [
@@ -124,7 +135,7 @@
   ];
   var READ_SUM = [
     "",
-    "2 of 3 wrong: asked for raw dollars, it dropped the “millions”, so revenue and net income came out a million times too small.",
+    "2 of 3 wrong: asked for raw dollars, it dropped the “millions,” so revenue and net income came out a million times too small.",
     "3 of 3 right: it copies each figure and names the unit, and code does the multiplying."
   ];
   var READ_ALT = [
@@ -133,7 +144,49 @@
     "Prompt v2, value plus unit: Llama-3.1-8B replied 95359 and 24780 in millions, which code converts to 95,359,000,000 and 24,780,000,000, both matching the 10-Q, and 1.65 for diluted EPS, which matches."
   ];
 
-  // Fig. 1, video recommender (kuairec-two-stage, results/headline.json): Recall@100 of each retriever on the
+  // Fig. 4 run: test question f5efb937bcef (sec-filings-agent, data/test_questions.jsonl), answered by one search
+  // (results/runs/rag__claude-haiku-5-5.jsonl) and by the agent (results/runs/agent__claude-haiku-5-5.jsonl).
+  // The steps and answers are in the page. These are the tooltips behind them, one per step and then the
+  // answer: [what it was, detail, how]. Release dates and report parts: the runs' tool results and the
+  // chunk index; 8 excerpts = RAG_K in src/secagent/systems.py; 104,317 = results/corpus_stats.json.
+  var AG_TIPS = [
+    [
+      ["The only search", "The 8 best matches out of 104,317 excerpts go to the model with the question.", "keywords + embeddings"],
+      ["Dollar Tree", "The right quarter, but only one of the two companies.", "released Aug 27, 2026"],
+      ["Dollar Tree", "The quarter before.", "released May 28, 2026"],
+      ["Dollar Tree", "Two quarters before.", "released Mar 16, 2026"],
+      ["Dollar Tree", "The same quarter a year earlier.", "released Sep 3, 2025"],
+      ["Dollar Tree", "The same quarter two years earlier.", "released Sep 4, 2024"],
+      ["Target", "Its report for the quarter was there to be found, but it wasn’t among the 8 best matches.", "released Aug 19, 2026"],
+      ["One search, one reply", "It gave no number, which counts as wrong.", "2.3 seconds, $0.0009"]
+    ],
+    [
+      ["Calls 1 and 2 of 10", "Quarters ending July 25 to August 10, 2026. It found one report for each company.", "list_releases"],
+      ["Calls 3 and 4 of 10", "“total revenue income statement quarter”, inside each report.", "search_releases"],
+      ["Call 5 of 10", "Part 1 of 18: sales growth and earnings per share, but no sales total.", "read_release"],
+      ["Call 6 of 10", "Part 9 of 20: total revenue of $4,891.2 million.", "read_release"],
+      ["Call 7 of 10", "“Consolidated Statements of Operations Net Sales Total revenue three months ended August 1, 2026”", "search_releases"],
+      ["Call 8 of 10", "Part 8 of 18: net sales of $26,539 million, Target’s line for total revenue.", "read_release"],
+      ["Call 9 of 10", "26539 - 4891.2 = 21647.8", "calculator"],
+      ["Call 10 of 10", "21647.8, in millions, citing both reports.", "submit_answer · 7.5 seconds, $0.0045 in all"]
+    ]
+  ];
+  // How long each step holds before the next one, ms
+  var AG_PACE = [[950, 170, 170, 170, 170, 620, 800], [750, 750, 850, 750, 750, 750, 850]];
+
+  // Fig. 4 scorecard: share of each type's 200 questions answered exactly right, % (sec-filings-agent,
+  // results/by_type.csv, rows rag__claude-haiku-5-5 and agent__claude-haiku-5-5), widest gap first:
+  // [type, one search, agent, one search right of 200 (results/analysis.json), agent right of 200 (its run file)]
+  var AG_TYPES = [
+    ["Compare two companies", 12.5, 99.0, 25, 198],
+    ["Add up several quarters", 56.0, 100.0, 112, 200],
+    ["Percent change over a year", 61.5, 99.0, 123, 198],
+    ["Change between two quarters", 73.5, 99.5, 147, 199],
+    ["Look up one figure", 86.0, 98.5, 172, 197]
+  ];
+  var AG_ALL = [57.9, 99.2];  // all 1,000 questions, results/summary.csv
+
+  // Fig. 5, video recommender (kuairec-two-stage, results/headline.json): Recall@100 of each retriever on the
   // logged test (6,832 users' later views) and with full information (1,411 users who saw nearly every video).
   // [name, logged, full information, highlight]
   var KR = [
@@ -156,7 +209,7 @@
     2.14, 2.26, 2.35, 2.46, 2.54, 2.61, 2.77, 2.88, 3.00, 3.08, 3.17, 3.29, 3.41, 3.55, 3.67, 3.79, 3.87, 3.95, 4.02, 4.14,
     4.21, 4.33, 4.47, 4.58, 4.68, 4.83, 4.95, 5.04, 5.18, 5.33];   // random ranking (P0)
 
-  // Fig. 3, price ranges (cook-county-avm-conformal, results/coverage_grid.json): share of validated 2021-2025
+  // Fig. 1, price ranges (cook-county-avm-conformal, results/coverage_grid.json): share of validated 2021-2025
   // sales inside the 90% range, by predicted-price decile. One width for every home = split conformal (SCP-A);
   // a width per tier = Mondrian conformal by decile (MCP-dec).
   var CC_ONE = [60.7, 74.7, 87.0, 92.2, 95.5, 96.9, 97.7, 97.8, 97.5, 96.6];
@@ -255,16 +308,30 @@
       }).catch(function () { /* transition skipped */ });
     });
     sync();
+  }
 
-    // Paper colors for printing, whichever edition is showing
-    var shown = null;
+  /* ------------------------------------------------------------------
+     Printing: paper colors whichever edition is showing, charts drawn
+     even if nobody scrolled to them, and the technical details open.
+     The colors and the details go back afterwards
+     ------------------------------------------------------------------ */
+
+  function initPrint() {
+    var theme = null, opened = [];
     window.addEventListener("beforeprint", function () {
-      shown = doc.getAttribute("data-theme");
+      theme = doc.getAttribute("data-theme");
       doc.setAttribute("data-theme", "light");
+      opened = $$("details.tech").filter(function (d) { return !d.open; });
+      opened.forEach(function (d) { d.open = true; });
+      $$(".plate, [data-chart], [data-bars]").forEach(function (n) { n.classList.add("is-in"); });
+      drawCharts(true);
     });
     window.addEventListener("afterprint", function () {
-      if (shown) doc.setAttribute("data-theme", shown);
-      shown = null;
+      if (theme) doc.setAttribute("data-theme", theme);
+      opened.forEach(function (d) { d.open = false; });
+      theme = null;
+      opened = [];
+      drawCharts(false);
     });
   }
 
@@ -300,7 +367,7 @@
         if (a) a.classList.add("is-active");
       });
     }, { rootMargin: "-40% 0px -55% 0px" });
-    Object.keys(byId).forEach(function (id) {
+    Object.keys(byId).concat("top").forEach(function (id) {
       var s = document.getElementById(id);
       if (s) io.observe(s);
     });
@@ -326,7 +393,7 @@
      ------------------------------------------------------------------ */
 
   function initReveal() {
-    var targets = $$(".section-head, .finding-head, .fig-one, .finding-copy, .plate, .ledger, .on-file, .cv-row, .pp, .also, .about-photo, .about-copy, .contact-title, .contact-sub, .contact-actions, .contact-links");
+    var targets = $$(".section-head, .finding-head, .fig-one, .finding-copy, .plate, .ledger, .more-work, .cv-row, .skill-row, .about-photo, .about-copy, .contact-title, .contact-sub, .contact-actions, .contact-links");
     if (!("IntersectionObserver" in window) || reduceMotion) return;
     targets.forEach(function (t) { t.classList.add("reveal"); });
     var io = new IntersectionObserver(function (entries) {
@@ -338,12 +405,13 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 5: every operator's 2025 skill, as published and corrected
+     Fig. 7: every operator's 2025 skill, as published and corrected
      ------------------------------------------------------------------ */
 
   function initSwarm() {
     var host = $('[data-chart="swarm"]');
     if (!host) return;
+    host.setAttribute("aria-label", host.getAttribute("aria-label") + " Use the arrow keys to step through the operators.");
     var countEl = $("[data-fig1-count]");
     var captionEl = $("[data-fig1-caption]");
     var buttons = $$("[data-fig1-state]");
@@ -447,10 +515,11 @@
         var lab = svgEl("text", { x: W - m.r, y: bottom - 8, "text-anchor": "end" }, gAxis);
         lab.textContent = "SKILL";
       }
-      // Off-scale marker
-      var offText = svgEl("text", { x: m.l - 26, y: bottom - 8, "text-anchor": "middle" }, gAxis);
-      offText.textContent = "OFF SCALE";
-      svgEl("line", { class: "gridline", x1: m.l - 8, x2: m.l - 8, y1: top + 30, y2: bottom - 22, "stroke-dasharray": "2 3" }, gAxis);
+      // Off-scale marker, on two lines so it stays under its dots and clear of the zone beside it
+      ["OFF", "SCALE"].forEach(function (s, k) {
+        svgEl("text", { x: m.l - 26, y: bottom - 20 + k * 12, "text-anchor": "middle" }, gAxis).textContent = s;
+      });
+      svgEl("line", { class: "gridline", x1: m.l - 8, x2: m.l - 8, y1: top + 30, y2: bottom - 36, "stroke-dasharray": "2 3" }, gAxis);
       top = top; // keep linter quiet about reassignment
     }
 
@@ -521,8 +590,9 @@
     }
 
     function measure() {
-      W = host.clientWidth;
-      H = host.clientHeight;
+      var size = chartSize(host, svg);
+      W = size[0];
+      H = size[1];
       var small = W < 600;
       R = small ? 3.5 : 6;
       m = { l: small ? 54 : 74, r: small ? 10 : 16, t: 34, b: 28 };
@@ -575,7 +645,7 @@
       setCount(next === "corrected" ? 17 : 19);
       if (captionEl) {
         captionEl.innerHTML = next === "corrected"
-          ? "<strong>Corrected.</strong> With its demand moved back an hour and battery charging taken out, California ISO scores 0.56. With its forecast replaced by SPP\u2019s own from 7 May, Southwest Power Pool scores 0.54. Both now beat the naive forecast."
+          ? "<strong>Corrected.</strong> With its demand moved back an hour and battery charging taken out, California ISO scores 0.56. With its forecast replaced by SPP\u2019s own from 7\u00a0May, Southwest Power Pool scores 0.54. Both now beat the naive forecast."
           : "<strong>As published.</strong> California ISO and Southwest Power Pool both lose to the naive forecast. Press <em>Corrected</em> to apply the three data fixes explained below.";
       }
       var dest = next === "corrected" ? target.__cor : target.__pub;
@@ -684,6 +754,7 @@
     }
 
     render();
+    charts.push(render);
     if ("ResizeObserver" in window) {
       var lastW = 0;
       new ResizeObserver(function () {
@@ -704,7 +775,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 6: scroll-driven line chart for Finding 05
+     Fig. 8: scroll-driven line chart of the electricity forecasts
      ------------------------------------------------------------------ */
 
   function initScrolly() {
@@ -730,7 +801,7 @@
         y: [0, 9], ticks: [0, 2, 4, 6, 8], pub: CISO_PUB, cor: CISO_COR,
         shades: [[2016, 2016.7, ""], [2022.45, 2025.92, "Demand an hour late", "Hour late"]],
         ends: { pub: "8.28%", cor: "2.35%" }, callout: [],
-        aria: "California ISO forecast error by year. As published it climbs from 3.49 percent in 2022 to 8.28 percent in 2025, inside the span where its demand runs an hour late. Corrected, it stays near 2 percent and is 2.35 percent in 2025."
+        aria: "California ISO forecast error by year. As published it climbs from 3.49 percent in 2022 to 8.28 percent in 2025, inside the span where its demand runs an hour late. Corrected, it stays between 1.9 and 2.5 percent in every year but 2019, when it is 3.6 percent, and is 2.35 percent in 2025."
       },
       {
         title: "Southwest Power Pool forecast error by year", sub: "MAPE, %. Shaded: its forecast no longer matches SPP\u2019s own",
@@ -776,8 +847,9 @@
     var anim = 0;
 
     function measure() {
-      W = host.clientWidth;
-      H = host.clientHeight;
+      var size = chartSize(host, svg);
+      W = size[0];
+      H = size[1];
       m = { l: 40, r: W < 520 ? 52 : 64, t: 12, b: 26 };
     }
     function X(t) { return m.l + (t - 2016) / 10 * (W - m.l - m.r); }
@@ -967,6 +1039,7 @@
 
     setHeader(SCENES[0], 0);
     full();
+    charts.push(full);
     if ("ResizeObserver" in window) {
       var lastW = 0, lastH = 0;
       new ResizeObserver(function () {
@@ -1001,7 +1074,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 8: waffles, the 51 missed pairs and where the misses landed
+     Fig. 9: waffles, the 51 missed pairs and where the misses landed
      ------------------------------------------------------------------ */
 
   function initWaffles() {
@@ -1035,7 +1108,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 7: the retraining loop, with a runner that lights each stage
+     Fig. 6: the retraining loop, with a runner that lights each stage
      ------------------------------------------------------------------ */
 
   function initLoop() {
@@ -1068,12 +1141,17 @@
       var pts = steps.map(center);
       path = svgEl("path", { class: "track", d: rounded(pts, 26) }, track);
       len = path.getTotalLength();
-      // direction chevrons midway between stages
+      // A direction chevron in the middle of each gap. The boxes differ in height, so the point halfway
+      // between two centers can be behind one of them.
       for (var i = 0; i < pts.length; i++) {
-        var a = pts[i], b = pts[(i + 1) % pts.length];
+        var k = (i + 1) % pts.length, a = pts[i], b = pts[k];
+        var ra = steps[i].getBoundingClientRect(), rb = steps[k].getBoundingClientRect();
+        var dx = b[0] - a[0], dy = b[1] - a[1];
         var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-        var ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
-        svgEl("path", { class: "chev", d: "M-3.5,-4.5 L1.5,0 L-3.5,4.5", transform: "translate(" + mx.toFixed(1) + "," + my.toFixed(1) + ") rotate(" + ang.toFixed(1) + ")" }, track);
+        if (Math.abs(dx) > Math.abs(dy)) mx = (dx > 0 ? ra.right + rb.left : ra.left + rb.right) / 2 - hb.left;
+        else my = (dy > 0 ? ra.bottom + rb.top : ra.top + rb.bottom) / 2 - hb.top;
+        var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+        svgEl("path", { class: "chev", d: "M-2.5,-4.5 L2.5,0 L-2.5,4.5", transform: "translate(" + mx.toFixed(1) + "," + my.toFixed(1) + ") rotate(" + ang.toFixed(1) + ")" }, track);
       }
       if (!reduceMotion) {
         halo = svgEl("circle", { class: "runner-halo", r: 9 }, track);
@@ -1120,120 +1198,22 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 7b, 9, 4: before/after bars, CT slices and dot plot, SEC scorecard
+     Fig. 6: bars under the loop
      ------------------------------------------------------------------ */
 
-  function initSmallFigures() {
-    // Drift before/after
+  function initDriftBars() {
     var ba = $('[data-chart="drift"]');
-    if (ba) {
-      if (reduceMotion) ba.classList.add("is-in");
-      else onVisible(ba, function () { ba.classList.add("is-in"); });
-      hoverMarks(ba, ".ba-row", function (row) {
-        if (row.getAttribute("data-tip")) return row.getAttribute("data-tip");
-        var b = parseFloat($(".v-before", row).textContent), a = parseFloat($(".v-after", row).textContent);
-        return "<strong>" + $(".ba-name", row).textContent + ", shifted data</strong>" + b.toFixed(2) + " before retraining \u2192 " + a.toFixed(2) + " after" +
-          '<br><span class="tip-mono">' + signedNum(a - b, 2) + "</span>";
-      });
-    }
-
-    // CT: 16 slices collapse into one image
-    var stack = $('[data-chart="stack"]');
-    if (stack) {
-      var slices = $(".stack-slices", stack);
-      for (var k = 15; k >= 0; k--) {
-        var s = el("i", null, slices);
-        s.style.setProperty("--k", String(k));
-      }
-      if (reduceMotion) stack.classList.add("is-in");
-      else onVisible(stack, function () { setTimeout(function () { stack.classList.add("is-in"); }, 250); });
-    }
-
-    // CT dot plot, 0.5 to 1.0
-    var dp = $('[data-chart="ct"]');
-    if (dp) {
-      CT.forEach(function (row, i) {
-        var r = el("div", "dp-row" + (row[2] ? " is-top" : ""), dp);
-        r.setAttribute("data-i", String(i));
-        el("p", "dp-name", r, row[0]);
-        var trk = el("div", "dp-track", r);
-        var x = ((row[1] - 0.5) / 0.5 * 100).toFixed(1) + "%";
-        trk.style.setProperty("--x", x);
-        trk.style.setProperty("--delay", (i * 90) + "ms");
-        el("span", "dp-stem", trk);
-        el("span", "dp-dot", trk);
-        el("p", "dp-val", r, row[1].toFixed(3));
-      });
-      var ax = el("div", "dp-axis", dp);
-      el("span", null, ax);
-      var sc = el("div", "dp-axis-scale", ax);
-      [["0.5", 0], ["0.75", 50], ["1.0", 100]].forEach(function (t) {
-        var lab = el("span", null, sc, t[0]);
-        lab.style.left = t[1] + "%";
-      });
-      el("span", null, ax);
-      if (reduceMotion) dp.classList.add("is-in");
-      else onVisible(dp, function () { dp.classList.add("is-in"); });
-      hoverMarks(dp, ".dp-row", function (row) {
-        var d = CT[parseInt(row.getAttribute("data-i"), 10)];
-        return "<strong>" + d[0] + "</strong>Peak validation AUC " + d[1].toFixed(3);
-      });
-      var ctTable = $('[data-table="ct"]');
-      if (ctTable) {
-        ctTable.innerHTML = "<table><thead><tr><th>Design</th><th>Peak validation AUC</th></tr></thead><tbody>" +
-          CT.map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + r[1].toFixed(3) + "</td></tr>"; }).join("") + "</tbody></table>";
-      }
-    }
-
-    // SEC scorecard, 40% to 100%
-    var card = $('[data-chart="sec"]');
-    if (card) {
-      SEC.forEach(function (row, i) {
-        var r = el("div", "sc-row", card);
-        r.setAttribute("data-i", String(i));
-        var name = el("p", "sc-name", r, row[0]);
-        if (row[1]) el("span", null, name, row[1]);
-        var trk = el("div", "sc-track", r);
-        var p1 = (row[2] - 40) / 60 * 100, p2 = (row[3] - 40) / 60 * 100;
-        trk.style.setProperty("--p1", p1.toFixed(1) + "%");
-        trk.style.setProperty("--p2", p2.toFixed(1) + "%");
-        trk.style.setProperty("--a", Math.min(p1, p2).toFixed(1) + "%");
-        trk.style.setProperty("--w", Math.abs(p2 - p1).toFixed(1) + "%");
-        trk.style.setProperty("--delay", (i * 110) + "ms");
-        el("span", "sc-link", trk);
-        el("span", "sc-dot sc-v1", trk);
-        el("span", "sc-dot sc-v2", trk);
-        var d = el("p", "sc-delta", r);
-        d.innerHTML = '<span class="text-muted">' + row[2].toFixed(1) + "</span> → <strong>" + row[3].toFixed(1) + "</strong>";
-      });
-      var ax2 = el("div", "sc-axis", card);
-      el("span", null, ax2);
-      var sc2 = el("div", "sc-axis-scale", ax2);
-      [["40%", 0], ["60%", 100 / 3], ["80%", 200 / 3], ["100%", 100]].forEach(function (t) {
-        var lab = el("span", null, sc2, t[0]);
-        lab.style.left = t[1].toFixed(2) + "%";
-      });
-      el("span", null, ax2);
-      if (reduceMotion) card.classList.add("is-in");
-      else onVisible(card, function () { card.classList.add("is-in"); });
-      hoverMarks(card, ".sc-row", function (row) {
-        var d = SEC[parseInt(row.getAttribute("data-i"), 10)];
-        return "<strong>" + d[0] + (d[1] ? " (" + d[1] + ")" : "") + "</strong>Prompt v1 " + d[2].toFixed(1) + "% \u2192 v2 " + d[3].toFixed(1) + "%" +
-          '<br><span class="tip-mono">' + signedNum(d[3] - d[2], 1) + " points</span>";
-      });
-      var secTable = $('[data-table="sec"]');
-      if (secTable) {
-        secTable.innerHTML = "<table><thead><tr><th>Model</th><th>Prompt v1, %</th><th>v2: value + unit, %</th></tr></thead><tbody>" +
-          SEC.map(function (r) { return "<tr><td>" + r[0] + (r[1] ? " (" + r[1] + ")" : "") + "</td><td>" + r[2].toFixed(1) + "</td><td>" + r[3].toFixed(1) + "</td></tr>"; }).join("") +
-          "</tbody></table>";
-      }
-    }
+    if (!ba) return;
+    if (reduceMotion) ba.classList.add("is-in");
+    else onVisible(ba, function () { ba.classList.add("is-in"); });
+    hoverMarks(ba, ".ba-row", function (row) { return row.getAttribute("data-tip"); });
   }
 
   /* ------------------------------------------------------------------
-     Fig. 4 readout: one release read under two prompts. Rows are read,
-     the reply is typed, then checked against the 10-Q; it alternates
-     v1 and v2 while on screen until a tab is pressed.
+     Fig. 3, top: one release read under two prompts. Rows are read,
+     the reply is typed, then checked against the 10-Q. It plays v1 and
+     then v2 once and stays there, so nothing keeps moving beside the
+     text; the tabs play either one again.
      ------------------------------------------------------------------ */
 
   function initReadout() {
@@ -1321,12 +1301,15 @@
         later(function () { r.classList.add("is-checked"); }, t);
         t += 620;
       });
-      later(function () { sum.classList.add("is-on"); }, t);
-      t += 4200;
-      if (auto) later(function () { if (auto && visible) play(ver === 1 ? 2 : 1); }, t);
+      later(function () {
+        sum.classList.add("is-on");
+        if (v === 2) auto = false;
+      }, t);
+      later(function () { if (auto && visible) play(2); }, t + 4200);
     }
 
     finish(1);
+    window.addEventListener("beforeprint", function () { finish(ver); });
     tabs.forEach(function (t) {
       t.addEventListener("click", function () {
         auto = false;
@@ -1346,11 +1329,217 @@
   }
 
   /* ------------------------------------------------------------------
-     Figs. 1-3: shared helpers. Each chart redraws at its own width,
+     Fig. 3, bottom: each open model under the two prompts, 40% to 100%
+     ------------------------------------------------------------------ */
+
+  function initScorecard() {
+    var card = $('[data-chart="sec"]');
+    if (!card) return;
+    SEC.forEach(function (row, i) {
+      var r = el("div", "sc-row", card);
+      r.setAttribute("data-i", String(i));
+      var name = el("p", "sc-name", r, row[0]);
+      if (row[1]) el("span", null, name, row[1]);
+      var trk = el("div", "sc-track", r);
+      var p1 = (row[2] - 40) / 60 * 100, p2 = (row[3] - 40) / 60 * 100;
+      trk.style.setProperty("--p1", p1.toFixed(1) + "%");
+      trk.style.setProperty("--p2", p2.toFixed(1) + "%");
+      trk.style.setProperty("--a", Math.min(p1, p2).toFixed(1) + "%");
+      trk.style.setProperty("--w", Math.abs(p2 - p1).toFixed(1) + "%");
+      trk.style.setProperty("--delay", (i * 110) + "ms");
+      el("span", "sc-link", trk);
+      el("span", "sc-dot sc-v1", trk);
+      el("span", "sc-dot sc-v2", trk);
+      var d = el("p", "sc-delta", r);
+      d.innerHTML = '<span class="text-muted">' + row[2].toFixed(1) + "</span> → <strong>" + row[3].toFixed(1) + "</strong>";
+    });
+    var ax = el("div", "sc-axis", card);
+    el("span", null, ax);
+    var sc = el("div", "sc-axis-scale", ax);
+    [["40%", 0], ["60%", 100 / 3], ["80%", 200 / 3], ["100%", 100]].forEach(function (t) {
+      var lab = el("span", null, sc, t[0]);
+      lab.style.left = t[1].toFixed(2) + "%";
+    });
+    el("span", null, ax);
+    if (reduceMotion) card.classList.add("is-in");
+    else onVisible(card, function () { card.classList.add("is-in"); });
+    hoverMarks(card, ".sc-row", function (row) {
+      var d = SEC[parseInt(row.getAttribute("data-i"), 10)];
+      return "<strong>" + d[0] + (d[1] ? " (" + d[1] + ")" : "") + "</strong>Prompt v1 " + d[2].toFixed(1) + "% \u2192 v2 " + d[3].toFixed(1) + "%" +
+        '<br><span class="tip-mono">' + signedNum(d[3] - d[2], 1) + " points</span>";
+    });
+    var secTable = $('[data-table="sec"]');
+    if (secTable) {
+      secTable.innerHTML = "<table><thead><tr><th>Model</th><th>Prompt v1, %</th><th>v2: value + unit, %</th></tr></thead><tbody>" +
+        SEC.map(function (r) { return "<tr><td>" + r[0] + (r[1] ? " (" + r[1] + ")" : "") + "</td><td>" + r[2].toFixed(1) + "</td><td>" + r[3].toFixed(1) + "</td></tr>"; }).join("") +
+        "</tbody></table>";
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Fig. 4, top: one question answered two ways. The steps appear one
+     after another, the answer is typed and checked against the filings.
+     It plays the single search and then the agent once and stays there,
+     and waits while the cursor is on a step; the tabs play either one
+     again.
+     ------------------------------------------------------------------ */
+
+  function initAgentRun() {
+    var host = $('[data-chart="agent-run"]');
+    if (!host) return;
+    var fig = host.closest("figure") || host.parentNode;
+    var tabs = $$(".rd-tab", fig);
+    var runs = $$(".ag-run", host).map(function (r) {
+      var typed = $(".rd-typed", r);
+      return { steps: $$(".ag-step", r), out: $(".ag-out", r), typed: typed, text: typed.textContent, sum: $(".rd-sum", r) };
+    });
+    var timers = [], ver = 1, auto = !reduceMotion, visible = false, held = false;
+
+    var hover = hoverMarks(host, ".ag-step, .ag-out", function (n) {
+      var r = runs[ver - 1], i = r.steps.indexOf(n);
+      var d = AG_TIPS[ver - 1][i < 0 ? r.steps.length : i];
+      return "<strong>" + d[0] + "</strong>" + d[1] + '<br><span class="tip-mono">' + d[2] + "</span>";
+    }, function (hot) { held = !!hot; });
+
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function stop() { timers.forEach(clearTimeout); timers = []; }
+
+    // Shows one run, either finished or ready to play
+    function show(v, done) {
+      stop();
+      if (hover) hover.clear();
+      ver = v;
+      var r = runs[v - 1];
+      host.setAttribute("data-v", String(v));
+      tabs.forEach(function (t) {
+        t.setAttribute("aria-pressed", t.getAttribute("data-v") === String(v) ? "true" : "false");
+      });
+      r.steps.forEach(function (s) {
+        s.classList.toggle("is-on", done);
+        s.classList.toggle("is-done", done);
+      });
+      r.out.classList.remove("is-typing");
+      r.out.classList.toggle("is-checked", done);
+      r.typed.textContent = done ? r.text : "";
+      r.sum.classList.toggle("is-on", done);
+    }
+
+    function next() {
+      if (!auto || !visible) return;
+      if (held) later(next, 900);
+      else play(2);
+    }
+
+    function play(v) {
+      show(v, false);
+      var r = runs[v - 1], t = 350;
+      r.steps.forEach(function (s, i) {
+        later(function () {
+          if (i) r.steps[i - 1].classList.add("is-done");
+          s.classList.add("is-on");
+        }, t);
+        t += AG_PACE[v - 1][i];
+      });
+      later(function () {
+        r.steps[r.steps.length - 1].classList.add("is-done");
+        r.out.classList.add("is-typing");
+      }, t);
+      for (var c = 1; c <= r.text.length; c++) {
+        (function (n, at) {
+          later(function () { r.typed.textContent = r.text.slice(0, n); }, at);
+        })(c, t + 200 + c * 45);
+      }
+      t += 200 + r.text.length * 45 + 250;
+      later(function () {
+        r.out.classList.remove("is-typing");
+        r.out.classList.add("is-checked");
+      }, t);
+      t += 650;
+      later(function () {
+        r.sum.classList.add("is-on");
+        if (v === 2) auto = false;
+      }, t);
+      later(next, t + 5200);
+    }
+
+    show(1, true);
+    window.addEventListener("beforeprint", function () { show(ver, true); });
+    host.classList.add("is-live");
+    tabs.forEach(function (t) {
+      t.addEventListener("click", function () {
+        auto = false;
+        var v = parseInt(t.getAttribute("data-v"), 10);
+        if (reduceMotion) show(v, true);
+        else play(v);
+      });
+    });
+    if (reduceMotion || !("IntersectionObserver" in window)) return;
+    new IntersectionObserver(function (entries) {
+      var now = entries[0].isIntersecting;
+      if (now === visible) return;
+      visible = now;
+      if (visible && auto) play(ver);
+      else if (!visible) show(ver, true);
+    }, { threshold: 0.35 }).observe(host);
+  }
+
+  /* ------------------------------------------------------------------
+     Fig. 4, bottom: accuracy by type of question, 0% to 100%, drawn
+     like the open-model scorecard
+     ------------------------------------------------------------------ */
+
+  function initAgentTypes() {
+    var card = $('[data-chart="agent-types"]');
+    if (!card) return;
+    AG_TYPES.forEach(function (d, i) {
+      var r = el("div", "sc-row", card);
+      r.setAttribute("data-i", String(i));
+      el("p", "sc-name", r, d[0]);
+      var trk = el("div", "sc-track", r);
+      trk.style.setProperty("--p1", d[1] + "%");
+      trk.style.setProperty("--p2", d[2] + "%");
+      trk.style.setProperty("--a", d[1] + "%");
+      trk.style.setProperty("--w", (d[2] - d[1]) + "%");
+      trk.style.setProperty("--delay", (i * 110) + "ms");
+      el("span", "sc-link", trk);
+      el("span", "sc-dot sc-v1", trk);
+      el("span", "sc-dot sc-v2", trk);
+      var v = el("p", "sc-delta", r);
+      el("span", "text-muted", v, d[1].toFixed(1));
+      v.appendChild(document.createTextNode(" → "));
+      el("strong", null, v, d[2].toFixed(1));
+    });
+    var ax = el("div", "sc-axis", card);
+    el("span", null, ax);
+    var sc = el("div", "sc-axis-scale", ax);
+    [0, 50, 100].forEach(function (t) {
+      el("span", null, sc, t + "%").style.left = t + "%";
+    });
+    el("span", null, ax);
+    if (reduceMotion) card.classList.add("is-in");
+    else onVisible(card, function () { card.classList.add("is-in"); });
+    hoverMarks(card, ".sc-row", function (row) {
+      var d = AG_TYPES[parseInt(row.getAttribute("data-i"), 10)];
+      return "<strong>" + d[0] + "</strong>One search " + d[1].toFixed(1) + "% → the agent " + d[2].toFixed(1) + "%" +
+        '<br><span class="tip-mono">' + signedNum(d[2] - d[1], 1) + " points, " + d[3] + " → " + d[4] + " of 200</span>";
+    });
+
+    table("agent", ["Type of question", "One search", "The agent"],
+      AG_TYPES.map(function (d) { return [d[0], d[1].toFixed(1) + "%", d[2].toFixed(1) + "%"]; })
+        .concat([["All questions", AG_ALL[0].toFixed(1) + "%", AG_ALL[1].toFixed(1) + "%"]]),
+      "An answer counts as right only if it matches the figure filed with the SEC, allowing for the report’s own rounding. " +
+      "95% interval on all 1,000: 54.8% to 60.9% for one search, 98.4% to 99.6% for the agent. " +
+      "The question above is one of the 1,000, picked because one search missed it: " +
+      '<a href="https://jinnn11.github.io/sec-filings-agent/#q=f5efb937bcef" target="_blank" rel="noreferrer">see every step <span aria-hidden="true">↗</span></a>');
+  }
+
+  /* ------------------------------------------------------------------
+     Shared helpers. Each chart redraws at its own width,
      and the bar panels grow in when they come into view.
      ------------------------------------------------------------------ */
 
   function redrawOnResize(host, draw) {
+    charts.push(draw);
     var lastW = host.clientWidth;
     if ("ResizeObserver" in window) {
       new ResizeObserver(function () {
@@ -1385,7 +1574,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 1: each retriever's rank on the logged test and with full
+     Fig. 5: each retriever's rank on the logged test and with full
      information, one line per retriever
      ------------------------------------------------------------------ */
 
@@ -1413,7 +1602,7 @@
     function draw() {
       if (hover) hover.clear();
       svg.textContent = "";
-      var W = host.clientWidth, H = host.clientHeight;
+      var size = chartSize(host, svg), W = size[0], H = size[1];
       if (!W || !H) return;
       // room for the longest name on each side, measured in the page's own font; on a narrow plate the
       // names shrink (to 10.5px at most) so the lines keep at least 60px between the two columns
@@ -1484,8 +1673,9 @@
 
     function draw() {
       clearHover();
-      W = host.clientWidth;
-      H = host.clientHeight;
+      var size = chartSize(host, svg);
+      W = size[0];
+      H = size[1];
       if (!W || !H) return;
       gGrid.textContent = "";
       gMark.textContent = "";
@@ -1552,7 +1742,7 @@
   }
 
   /* ------------------------------------------------------------------
-     Fig. 3: how often sales land inside the 90% range, by price tier
+     Fig. 1: how often sales land inside the 90% range, by price tier
      ------------------------------------------------------------------ */
 
   function initTiers() {
@@ -1574,7 +1764,7 @@
     function draw() {
       if (hover) hover.clear();
       svg.textContent = "";
-      var W = host.clientWidth, H = host.clientHeight;
+      var size = chartSize(host, svg), W = size[0], H = size[1];
       if (!W || !H) return;
       var m = { l: 38, r: 6, t: 8, b: 40 };
       var bw = (W - m.l - m.r) / 10;
@@ -1625,105 +1815,55 @@
   }
 
   /* ------------------------------------------------------------------
-     Skills pipeline: a dot runs from Data to Operations and lights each
-     step as it passes; it only moves while the section is on screen
-     ------------------------------------------------------------------ */
-
-  function initPipeline() {
-    var pp = $("[data-pp]");
-    if (!pp || reduceMotion || !("IntersectionObserver" in window)) return;
-    var list = $(".pp-steps", pp);
-    var packet = $(".pp-packet", pp);
-    var nodes = $$(".pp-node", pp);
-    var DUR = 7000, P = 10;  // loop length (ms), dot size (px)
-    var geo = null, t0 = 0, raf = 0, running = false;
-
-    // Positions along the line, relative to .pp-steps (the top left of .pp)
-    function measure() {
-      var box = list.getBoundingClientRect();
-      var vertical = getComputedStyle(list).gridTemplateColumns.split(" ").length === 1;
-      geo = {
-        vertical: vertical,
-        start: vertical ? 6 : 0,
-        len: vertical ? box.height - 12 - P : box.width - P,
-        stops: nodes.map(function (n) {
-          var r = n.getBoundingClientRect();
-          return vertical ? r.top + r.height / 2 - box.top : r.left + r.width / 2 - box.left;
-        })
-      };
-    }
-
-    function frame(now) {
-      if (!t0) t0 = now;
-      var t = ((now - t0) % DUR) / DUR;
-      var along = geo.start + t * geo.len;
-      packet.style.transform = geo.vertical ? "translate(4px," + along + "px)" : "translate(" + along + "px,4px)";
-      packet.style.opacity = String(t < 0.04 ? t / 0.04 : t > 0.96 ? (1 - t) / 0.04 : 1);
-      var c = along + P / 2;
-      geo.stops.forEach(function (s, i) {
-        if (Math.abs(c - s) < 10) {
-          var n = nodes[i];
-          n.classList.add("is-lit");
-          clearTimeout(n._off);
-          n._off = setTimeout(function () { n.classList.remove("is-lit"); }, 900);
-        }
-      });
-      if (running) raf = requestAnimationFrame(frame);
-    }
-
-    measure();
-    window.addEventListener("resize", measure);
-    new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        running = e.isIntersecting;
-        cancelAnimationFrame(raf);
-        if (running) {
-          measure();  // fonts or layout may have changed since the last run
-          raf = requestAnimationFrame(frame);
-        }
-      });
-    }, { threshold: 0.2 }).observe(pp);
-  }
-
-  /* ------------------------------------------------------------------
-     Follow: every side figure, and the About photo, stays in view while its
-     text scrolls past, for at least the same distance. The text column gets a
-     min-height to make room; a figure taller than the screen sticks by its
-     bottom edge instead of its top. Narrow screens: one column, no following.
+     Follow: in each pair of columns (a project's text and its figure, the
+     About text and photo) the shorter one stays in view while the longer
+     one scrolls past. A column taller than the screen sticks by its bottom
+     edge instead of its top. Narrow screens: one column, no following.
      ------------------------------------------------------------------ */
 
   function initFollow() {
-    var pairs = $$(".finding-grid").map(function (g) { return [$(".finding-copy", g), $(".plate", g)]; })
-      .concat([[$(".about-copy"), $(".about-photo")]])
-      .filter(function (pr) { return pr[0] && pr[1]; });
-    if (!pairs.length) return;
-    var narrow = window.matchMedia("(max-width: 899px)");
+    var cols = $$(".finding-grid > *, .about > *");
+    var wide = window.matchMedia("(min-width: 900px)");  // as in styles.css
     var head = parseFloat(getComputedStyle(doc).getPropertyValue("--head-h")) || 64;
     var raf = 0;
+    function stickTop(col) { return Math.round(Math.min(head + 24, window.innerHeight - col.offsetHeight - 24)); }
     function apply() {
       raf = 0;
-      var room = clamp(Math.round(window.innerHeight * 0.18), 140, 200);
-      pairs.forEach(function (pr) {
-        var copy = pr[0], fig = pr[1];
-        if (narrow.matches) {
-          copy.style.minHeight = "";
-          fig.style.removeProperty("--stick-top");
-          return;
-        }
-        var h = fig.offsetHeight;
-        fig.style.setProperty("--stick-top", Math.round(Math.min(head + 24, window.innerHeight - h - 24)) + "px");
-        copy.style.minHeight = (h + room) + "px";
-      });
+      if (!wide.matches) return;
+      cols.map(stickTop).forEach(function (top, i) { cols[i].style.setProperty("--stick-top", top + "px"); });
     }
     function queue() { if (!raf) raf = requestAnimationFrame(apply); }
+
+    // Opening or closing a block changes its column's height, and a column that is following moves with
+    // it. This scrolls the row so that the line that was pressed stays where it was on the screen.
+    function hold(col, line, was) {
+      apply();
+      var off = line.getBoundingClientRect().top - was;
+      if (Math.abs(off) < 1) return;
+      var row = col.parentNode.getBoundingClientRect();
+      var top = col.getBoundingClientRect().top - off;
+      if (top < stickTop(col)) top -= row.height - col.offsetHeight;
+      window.scrollBy({ top: row.top - top, behavior: "instant" });
+    }
+
     apply();
     window.addEventListener("resize", queue);
-    if (narrow.addEventListener) narrow.addEventListener("change", queue);
     if ("ResizeObserver" in window) {
       var ro = new ResizeObserver(queue);
-      pairs.forEach(function (pr) { ro.observe(pr[1]); });
+      cols.forEach(function (c) { ro.observe(c); });
     }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+    cols.forEach(function (col) {
+      col.addEventListener("click", function (e) {
+        var line = e.target.closest("summary");
+        if (!line || !wide.matches) return;
+        var was = line.getBoundingClientRect().top;
+        requestAnimationFrame(function () {
+          hold(col, line, was);
+          requestAnimationFrame(function () { hold(col, line, was); });
+        });
+      });
+    });
   }
 
   /* ------------------------------------------------------------------
@@ -1767,20 +1907,23 @@
 
   function boot() {
     initEdition();
+    initPrint();
     initMasthead();
     initIndex();
     initReveal();
-    initBump();
-    initCurve();
     initTiers();
-    initBars();
+    initCurve();
+    initReadout();
+    initScorecard();
+    initAgentRun();
+    initAgentTypes();
+    initBump();
+    initLoop();
+    initDriftBars();
     initSwarm();
     initScrolly();
     initWaffles();
-    initLoop();
-    initSmallFigures();
-    initReadout();
-    initPipeline();
+    initBars();
     initFollow();
     initCopy();
   }

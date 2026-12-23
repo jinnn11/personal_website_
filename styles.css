@@ -21,7 +21,7 @@
   --tint-bad: rgba(217, 81, 43, 0.08);
   --tint-pub: rgba(217, 81, 43, 0.12);
   --dot: #6b6458;
-  --good: #2f8a50;
+  --good: #23703f;
   --select: rgba(217, 81, 43, 0.22);
   --shadow: 0 1px 0 rgba(26, 24, 20, 0.04), 0 18px 40px -24px rgba(26, 24, 20, 0.35);
 
@@ -36,25 +36,28 @@
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
-  --paper: #14130f;
-  --paper-2: #1c1a16;
-  --paper-3: #2a2721;
-  --ink: #ede8de;
-  --ink-2: #bdb6a8;
-  --ink-3: #968f82;
-  --rule: #34312a;
-  --rule-2: #4d483e;
-  --accent: #f07a52;
-  --s-pub: #e8643a;
-  --s-cor: #5591ea;
-  --tint-bad: rgba(232, 100, 58, 0.1);
-  --tint-pub: rgba(232, 100, 58, 0.16);
-  --dot: #968f82;
-  --good: #4cc27a;
-  --select: rgba(232, 100, 58, 0.35);
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 20px 44px -22px rgba(0, 0, 0, 0.75);
-  color-scheme: dark;
+/* Screens only: paper always gets the light colors */
+@media screen {
+  :root[data-theme="dark"] {
+    --paper: #14130f;
+    --paper-2: #1c1a16;
+    --paper-3: #2a2721;
+    --ink: #ede8de;
+    --ink-2: #bdb6a8;
+    --ink-3: #968f82;
+    --rule: #34312a;
+    --rule-2: #4d483e;
+    --accent: #f07a52;
+    --s-pub: #e8643a;
+    --s-cor: #5591ea;
+    --tint-bad: rgba(232, 100, 58, 0.1);
+    --tint-pub: rgba(232, 100, 58, 0.16);
+    --dot: #968f82;
+    --good: #4cc27a;
+    --select: rgba(232, 100, 58, 0.35);
+    --shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 20px 44px -22px rgba(0, 0, 0, 0.75);
+    color-scheme: dark;
+  }
 }
 
 /* ---------- Base ---------- */
@@ -81,6 +84,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  text-wrap: pretty;
   overflow-x: clip;
 }
 
@@ -152,6 +156,13 @@ button {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Names and number ranges that must not break at their hyphen or dash */
+.nb {
+  white-space: nowrap;
 }
 
 .skip-link {
@@ -360,7 +371,7 @@ button {
   padding-top: calc(var(--head-h) + clamp(36px, 7vw, 96px));
 }
 
-/* Name and one line on the left; short labeled facts on the right, both starting at the top */
+/* Name and two sentences on the left; short labeled facts on the right, both starting at the top */
 .front-grid {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -377,18 +388,21 @@ button {
 }
 
 .front-dek {
-  max-width: 30ch;
+  max-width: 34ch;
   margin: 22px 0 0;
   font-family: var(--f-display);
   font-size: clamp(1.25rem, 2vw, 1.6rem);
   line-height: 1.3;
-  color: var(--ink-2);
+  color: var(--ink);
   font-variation-settings: "opsz" 40, "SOFT" 40;
-  text-wrap: pretty;
 }
 
-.front-dek .nobr {
-  white-space: nowrap;
+.front-sub {
+  max-width: 50ch;
+  margin: 16px 0 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink-2);
 }
 
 .front-cta {
@@ -450,13 +464,9 @@ button {
   color: var(--ink-2);
 }
 
-.front-facts dd a {
-  color: var(--ink);
-}
-
-/* The findings head sits closer to a short front page */
+/* The first section head sits closer to a short front page */
 .front + .section {
-  padding-top: clamp(64px, 8vw, 112px);
+  padding-top: clamp(64px, 5.6vw, 80px);
 }
 
 /* ---------- Figures (shared) ---------- */
@@ -668,10 +678,13 @@ button {
   margin: 8px 0 0;
 }
 
-/* ---------- Fig. 1 ---------- */
+/* ---------- Fig. 7: every operator's 2025 skill ---------- */
 
 .fig-one {
   margin-top: clamp(32px, 5vw, 56px);
+}
+
+.fig-one + .numbers {
   padding-bottom: 8px;
 }
 
@@ -875,6 +888,7 @@ button {
   line-height: 0.95;
   font-weight: 400;
   letter-spacing: -0.035em;
+  word-spacing: 0.06em; /* the tight letters squeeze the spaces too */
   font-variation-settings: "opsz" 144, "SOFT" 50;
 }
 
@@ -885,14 +899,14 @@ button {
   color: var(--ink-2);
 }
 
-/* ---------- Findings ---------- */
+/* ---------- Projects (the class names still say "finding") ---------- */
 
 .finding {
   padding: clamp(44px, 6vw, 80px) 0;
   border-top: 1px solid var(--rule);
 }
 
-/* The first finding sits right under the section head */
+/* The first project sits right under the section head */
 .finding-first {
   border-top: 0;
   padding-top: 0;
@@ -910,12 +924,6 @@ button {
   color: var(--accent);
 }
 
-.finding-no-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .finding-title {
   max-width: 21ch;
   margin-bottom: 20px;
@@ -923,6 +931,7 @@ button {
   line-height: 1.04;
   font-weight: 450;
   letter-spacing: -0.024em;
+  word-spacing: 0.06em; /* the tight letters squeeze the spaces too */
   font-variation-settings: "opsz" 110, "SOFT" 30;
 }
 
@@ -933,23 +942,101 @@ button {
   letter-spacing: -0.032em;
 }
 
-/* Plain-language summary first, technical detail after "Under the hood" */
-.finding-dek,
-.finding-copy > .finding-plain {
+/* "The question" and "What I found": a small label, then plain text */
+.finding-how {
+  margin: 26px 0 8px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+.finding-title + .finding-how,
+.finding-pair .finding-how {
+  margin-top: 0;
+}
+
+.finding .finding-plain {
   max-width: 60ch;
-  font-size: 19px;
+  margin-bottom: 0;
+  font-size: 18px;
   line-height: 1.55;
   color: var(--ink);
 }
 
-.finding-how {
-  margin: 26px 0 8px;
+/* One number per project, with a short label beside it, or under it where the column is too narrow */
+.finding-stat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  max-width: 60ch;
+  margin: 0 0 14px;
+}
+
+.finding-stat strong {
+  font-family: var(--f-display);
+  font-size: 3rem;
+  line-height: 1.05;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  color: var(--ink);
+  font-variant-numeric: lining-nums;
+  font-variation-settings: "opsz" 144, "SOFT" 0;
+}
+
+/* The text face draws the arrow and the times sign better than the display face */
+.stat-sign {
+  position: relative;
+  top: -0.1em;
+  font-family: var(--f-text);
+  font-size: 0.66em;
+  letter-spacing: 0;
+}
+
+.stat-sign[aria-hidden] {
   color: var(--ink-3);
 }
 
-.finding-tech {
-  max-width: 62ch;
+.finding-stat > span {
+  flex: 1 1 15em;
+  max-width: 44ch;
+  font-size: 15px;
+  line-height: 1.4;
   color: var(--ink-2);
+  text-wrap: balance;
+}
+
+/* Technical details: opens like "Show the numbers" */
+.tech {
+  margin-top: 20px;
+}
+
+.numbers.tech summary {
+  padding: 5px 0;
+}
+
+.tech-body {
+  margin-top: 10px;
+}
+
+.tech-body p {
+  max-width: 64ch;
+  margin: 0 0 0.8em;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.tech-body p:last-child {
+  margin-bottom: 0;
+}
+
+/* The full-width project: the question on the left, the answer on the right */
+.finding-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px clamp(32px, 5vw, 80px);
+  align-items: start;
 }
 
 .finding-grid {
@@ -959,13 +1046,13 @@ button {
   align-items: start;
 }
 
-.finding-flip .finding-copy {
-  order: 2;
+/* Flipped: the figure goes left and keeps the wider column */
+.finding-flip .finding-grid {
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
 }
 
-.finding-copy > p {
-  max-width: 60ch;
-  color: var(--ink-2);
+.finding-flip .finding-copy {
+  order: 2;
 }
 
 .finding-foot {
@@ -995,10 +1082,18 @@ button {
   color: var(--ink-2);
 }
 
-/* Side figures follow the scroll; script.js sets --stick-top and the copy's min-height (initFollow) */
+/* Side by side, the shorter column stays in view while the longer one scrolls past: a project's text and
+   its figure, the About text and photo. script.js sets --stick-top on each (initFollow). */
+@media screen and (min-width: 900px) {
+  .js .finding-grid > *,
+  .js .about > * {
+    position: sticky;
+    top: var(--stick-top, calc(var(--head-h) + 24px));
+  }
+}
+
 .plate {
-  position: sticky;
-  top: var(--stick-top, calc(var(--head-h) + 24px));
+  position: relative;
   padding: clamp(18px, 2.4vw, 28px);
   background: var(--paper-2);
   border: 1px solid var(--rule);
@@ -1026,7 +1121,7 @@ button {
   color: var(--ink-3);
 }
 
-/* ---------- Scrollytelling (Finding 01) ---------- */
+/* ---------- Fig. 8: the scroll-driven chart ---------- */
 
 .scrolly {
   display: grid;
@@ -1201,7 +1296,7 @@ button {
   font-variation-settings: "opsz" 144;
 }
 
-/* ---------- Fig. 3: waffles ---------- */
+/* ---------- Fig. 9: waffles ---------- */
 
 .waffles {
   display: grid;
@@ -1292,49 +1387,7 @@ button {
   color: var(--ink);
 }
 
-.meter-row {
-  display: grid;
-  grid-template-columns: auto minmax(60px, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule);
-}
-
-.meter-label,
-.meter-value {
-  margin: 0;
-  font-size: 15px;
-  color: var(--ink-2);
-}
-
-.meter-value {
-  font-weight: 600;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.meter {
-  height: 8px;
-  border-radius: 0 4px 4px 0;
-  background: var(--paper-3);
-  overflow: hidden;
-}
-
-.meter span {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: var(--ink);
-  border-radius: 0 4px 4px 0;
-  transition: width 1.2s var(--ease) 0.3s;
-}
-
-.is-in .meter span {
-  width: calc(var(--v) * 100%);
-}
-
-/* ---------- Fig. 4: retraining loop ---------- */
+/* ---------- Fig. 6: retraining loop and bars ---------- */
 
 .loop {
   position: relative;
@@ -1485,6 +1538,7 @@ button {
 .ba-before,
 .ba-after {
   position: absolute;
+  top: calc(50% - 4.5px);
   left: 0;
   height: 9px;
   width: 0;
@@ -1493,12 +1547,10 @@ button {
 }
 
 .ba-before {
-  top: 1px;
   background: var(--s-pub);
 }
 
 .ba-after {
-  bottom: 1px;
   background: var(--s-cor);
   transition-delay: 0.45s;
 }
@@ -1512,235 +1564,7 @@ button {
   margin-top: 12px;
 }
 
-/* ---------- Fig. 5: CT ---------- */
-
-.stack {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  margin: 8px 0 22px;
-}
-
-.stack-in {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.stack-in .mono {
-  font-size: 10px;
-  color: var(--ink-3);
-}
-
-.stack-slices {
-  position: relative;
-  width: 86px;
-  height: 86px;
-  flex: none;
-}
-
-.stack-slices i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 56px;
-  height: 56px;
-  border: 1px solid var(--ink-3);
-  border-radius: 3px;
-  background:
-    radial-gradient(ellipse 30% 36% at 34% 50%, rgba(0, 0, 0, 0.55) 60%, transparent 62%),
-    radial-gradient(ellipse 30% 36% at 66% 50%, rgba(0, 0, 0, 0.55) 60%, transparent 62%),
-    radial-gradient(circle at 50% 50%, #d9d2c4 0 46%, #8a8377 47% 62%, #2c2925 63%);
-  transform: translate(calc(var(--k) * 1.9px), calc(var(--k) * 1.9px));
-  transition: transform 0.9s var(--ease) calc(var(--k) * 28ms), opacity 0.6s;
-}
-
-.stack.is-in .stack-slices i {
-  transform: translate(15px, 15px);
-}
-
-.stack-out,
-.stack-model,
-.stack-verdict {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  opacity: 0.25;
-  transition: opacity 0.6s var(--ease);
-}
-
-.stack.is-in .stack-out {
-  opacity: 1;
-  transition-delay: 0.9s;
-}
-
-.stack.is-in .stack-model {
-  opacity: 1;
-  transition-delay: 1.2s;
-}
-
-.stack.is-in .stack-verdict {
-  opacity: 1;
-  transition-delay: 1.5s;
-}
-
-.stack-out .mono,
-.stack-model .mono {
-  font-size: 10px;
-  color: var(--ink-3);
-}
-
-.stack-out-img {
-  width: 56px;
-  height: 56px;
-  border: 1px solid var(--ink);
-  border-radius: 3px;
-  background:
-    radial-gradient(ellipse 30% 36% at 34% 50%, rgba(0, 0, 0, 0.6) 60%, transparent 62%),
-    radial-gradient(ellipse 30% 36% at 66% 50%, rgba(0, 0, 0, 0.6) 60%, transparent 62%),
-    radial-gradient(circle at 50% 50%, #e9e3d6 0 46%, #7c756a 47% 62%, #24211d 63%);
-  filter: contrast(1.1);
-}
-
-.stack-model {
-  padding: 10px 12px;
-  border: 1px solid var(--ink);
-  border-radius: 4px;
-  background: var(--paper);
-}
-
-.stack-model strong {
-  font-family: var(--f-display);
-  font-size: 17px;
-  font-weight: 500;
-}
-
-.stack-verdict span {
-  font-size: 13px;
-  padding: 2px 8px;
-  border: 1px solid var(--rule-2);
-  border-radius: 999px;
-  text-align: center;
-}
-
-.stack-arrow {
-  color: var(--ink-3);
-  font-size: 18px;
-}
-
-.dotplot {
-  display: grid;
-  gap: 0;
-}
-
-.dp-row {
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.3fr) 52px;
-  align-items: center;
-  gap: 14px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.dp-name {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.3;
-  color: var(--ink-2);
-}
-
-.dp-row.is-top .dp-name {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.dp-track {
-  position: relative;
-  height: 22px;
-  background-image: linear-gradient(90deg, var(--rule) 1px, transparent 1px);
-  background-size: 50% 100%;
-  border-right: 1px solid var(--rule);
-}
-
-.dp-stem {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  height: 1px;
-  width: 0;
-  background: var(--ink-3);
-  transition: width 1s var(--ease) var(--delay, 0ms);
-}
-
-.dp-dot {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 11px;
-  height: 11px;
-  margin: -5.5px 0 0 -5.5px;
-  border-radius: 50%;
-  background: var(--paper-2);
-  border: 2px solid var(--ink);
-  transition: left 1s var(--ease) var(--delay, 0ms);
-}
-
-.dp-row.is-top .dp-dot {
-  background: var(--ink);
-}
-
-.is-in .dp-stem {
-  width: var(--x);
-}
-
-.is-in .dp-dot {
-  left: var(--x);
-}
-
-.dp-val {
-  margin: 0;
-  text-align: right;
-  font-family: var(--f-mono);
-  font-size: 12px;
-  color: var(--ink-2);
-}
-
-.dp-row.is-top .dp-val {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.dp-axis {
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.3fr) 52px;
-  gap: 14px;
-  padding-top: 6px;
-}
-
-.dp-axis-scale,
-.sc-axis-scale {
-  position: relative;
-  height: 16px;
-  font-family: var(--f-mono);
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
-.dp-axis-scale span,
-.sc-axis-scale span {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
-.dp-axis-scale span:last-child,
-.sc-axis-scale span:last-child {
-  transform: translateX(-100%);
-}
-
-/* ---------- Fig. 6: SEC scorecard ---------- */
+/* ---------- Figs. 3 and 4: scorecards ---------- */
 
 .scorecard {
   margin-top: 12px;
@@ -1787,7 +1611,7 @@ button {
   transition: width 0.9s var(--ease) var(--delay, 0ms);
 }
 
-.is-in .sc-link {
+.scorecard.is-in .sc-link {
   width: var(--w);
 }
 
@@ -1812,7 +1636,7 @@ button {
   transition: left 0.9s var(--ease) var(--delay, 0ms);
 }
 
-.is-in .sc-v2 {
+.scorecard.is-in .sc-v2 {
   left: var(--p2);
 }
 
@@ -1836,7 +1660,26 @@ button {
   padding-top: 6px;
 }
 
-/* ---------- Figs. 1–3: shared plate parts ---------- */
+.sc-axis-scale {
+  position: relative;
+  height: 16px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.sc-axis-scale span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.sc-axis-scale span:last-child {
+  transform: translateX(-100%);
+}
+
+/* ---------- Shared plate parts ---------- */
 
 .plate-sub {
   margin: -8px 0 14px;
@@ -1932,7 +1775,12 @@ button {
   white-space: nowrap;
 }
 
-/* Fig. 1: retriever ranks, logged test vs full information */
+/* Fig. 9's values are longer, so both of its tracks start at the same place */
+#finding-probes .bar-val {
+  min-width: 74px;
+}
+
+/* Fig. 5: retriever ranks, logged test vs full information */
 .bump {
   position: relative;
   height: 236px;
@@ -2020,7 +1868,7 @@ button {
   stroke-width: 2;
 }
 
-/* Fig. 3: coverage by price tier */
+/* Fig. 1: coverage by price tier */
 .tiers {
   position: relative;
   height: 262px;
@@ -2040,27 +1888,7 @@ button {
   opacity: 0.7;
 }
 
-/* Skills: the methods that have their own finding point to it */
-.pp-skill {
-  text-decoration: underline;
-  text-decoration-color: var(--rule-2);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-.pp-skill:hover {
-  color: var(--accent);
-  text-decoration-color: currentColor;
-}
-
-.pp-at {
-  margin-left: 6px;
-  font-family: var(--f-mono);
-  font-size: 11.5px;
-  color: var(--accent);
-}
-
-/* ---------- Fig. 3a: one release, two prompts ---------- */
+/* ---------- Fig. 3: one release, two prompts ---------- */
 
 .rd-source {
   margin: -6px 0 14px;
@@ -2207,7 +2035,7 @@ button {
 }
 
 .rd-row.is-bad.is-checked .rd-typed {
-  color: var(--s-pub);
+  color: var(--accent);
 }
 
 .rd-row.is-typing .rd-typed::after {
@@ -2288,7 +2116,7 @@ button {
 }
 
 .rd-chip.is-bad {
-  color: var(--s-pub);
+  color: color-mix(in srgb, var(--accent) 90%, var(--ink));
   background: var(--tint-bad);
 }
 
@@ -2317,58 +2145,264 @@ button {
 }
 
 
-.finding-now .plate {
-  background: var(--paper-2);
+/* ---------- Fig. 4: one question, two ways to answer it (SEC filings agent) ----------
+   Reuses .readout, .rd-switch, .rd-tab, .rd-row, .rd-chip, .rd-sum (SEC readout) and .scorecard, .sc-* */
+
+.ag-q {
+  margin: -4px 0 12px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--ink);
 }
 
-/* ---------- Also on file ---------- */
-
-.on-file {
-  margin-top: clamp(24px, 4vw, 40px);
-  border-top: 1px solid var(--ink);
+/* With JavaScript the two runs share one spot, as tall as the taller one, and the switch picks which
+   shows. Without it there is no switch and they follow each other, each under its own name, and the
+   scorecard's numbers are given as a sentence. */
+.ag-name {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.on-file-label {
-  margin: 14px 0 4px;
+.js .ag-name,
+.js .ag-alt,
+html:not(.js) .ag-switch,
+html:not(.js) .ag-key {
+  display: none;
+}
+
+.js .ag-runs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.js .ag-run {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.js .ag-runs[data-v="1"] > [data-v="2"],
+.js .ag-runs[data-v="2"] > [data-v="1"] {
+  visibility: hidden;
+}
+
+/* One line per step: its number, what was done, what came back */
+.ag-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.ag-step {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: baseline;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.ag-step:last-child {
+  border-bottom-color: var(--ink-3);
+}
+
+.ag-n,
+.ag-got {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ag-n {
+  font-size: 11px;
   color: var(--ink-3);
 }
 
-.on-file-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
-  gap: 8px 32px;
-  align-items: baseline;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--rule);
-  text-decoration: none;
-  transition: padding 0.3s var(--ease), background-color 0.3s;
+.ag-did {
+  grid-column: 2;
 }
 
-.on-file-item:hover {
-  padding-left: 12px;
-  padding-right: 12px;
-  background: var(--paper-2);
+.ag-got {
+  font-size: 12px;
+  color: var(--ink-3);
 }
 
-.on-file-name {
-  font-family: var(--f-display);
-  font-size: 22px;
-  font-weight: 500;
-  font-variation-settings: "opsz" 30;
+.ag-got.is-num {
+  font-size: 13px;
+  color: var(--ink);
 }
 
-.on-file-desc {
-  font-size: 15px;
+.ag-from {
   color: var(--ink-2);
 }
 
-.on-file-arrow {
-  font-size: 18px;
-  transition: transform 0.3s var(--ease);
+.ag-from.is-missing {
+  color: var(--ink);
 }
 
-.on-file-item:hover .on-file-arrow {
-  transform: translate(3px, -3px);
+.ag-from.is-missing .ag-got {
+  color: var(--accent);
+}
+
+/* Playing: a step fades in as its line is tinted, and the tint goes when the next one starts */
+.ag-step::before {
+  content: "";
+  position: absolute;
+  inset: 0 -6px;
+  z-index: -1;
+  border-radius: 3px;
+  background: var(--rd-tint);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.45s var(--ease), opacity 0.5s;
+}
+
+.ag-step.is-on::before {
+  transform: scaleX(1);
+}
+
+.ag-step.is-done::before {
+  opacity: 0;
+}
+
+.ag-step > span {
+  transition: opacity 0.35s, transform 0.35s var(--ease);
+}
+
+.ag-step > .ag-got {
+  transition-delay: 0.22s;
+}
+
+.ag-runs.is-live .ag-step:not(.is-on) {
+  pointer-events: none;
+}
+
+.ag-runs.is-live .ag-step:not(.is-on) > span {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: none;
+}
+
+/* The answer beside the filed figure; it stays at the bottom, so it does not move between runs */
+.rd-row.ag-out {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 14px;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 0 0;
+  border-bottom: 0;
+}
+
+.js .rd-row.ag-out {
+  margin-top: auto;
+}
+
+.ag-out dt {
+  margin-bottom: 3px;
+  font-size: 10px;
+  color: var(--ink-3);
+}
+
+/* As tall as the match chip, so the two answers line up with or without one beside them */
+.ag-out dd {
+  min-height: 21px;
+  font-size: 13px;
+  line-height: 21px;
+}
+
+.ag-out .rd-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.ag-out .rd-chip {
+  margin-top: 0;
+}
+
+/* The runs share a height already, so the summary needs none kept for it */
+.ag-runs .rd-sum {
+  min-height: 0;
+}
+
+/* Scorecard on a 0–100% scale */
+.ag-types .sc-track {
+  background-size: 25% 100%;
+}
+
+.ag-types .sc-axis-scale span:first-child {
+  transform: none;
+}
+
+@media (min-width: 641px) {
+  .ag-types .sc-row,
+  .ag-types .sc-axis {
+    grid-template-columns: minmax(0, 190px) minmax(96px, 1fr) 98px;
+  }
+
+  .ag-types .sc-row {
+    padding: 6px 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .ag-q {
+    font-size: 15px;
+  }
+
+  .ag-step {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    column-gap: 7px;
+    font-size: 12.5px;
+  }
+
+  .ag-n {
+    font-size: 10.5px;
+  }
+
+  .ag-got {
+    font-size: 11.5px;
+  }
+
+  .ag-got.is-num,
+  .ag-out dd {
+    font-size: 12px;
+  }
+
+  /* Three columns fit a phone if the first may wrap */
+  [data-table="agent"] td:first-child {
+    white-space: normal;
+  }
+
+  [data-table="agent"] th:last-child,
+  [data-table="agent"] td:last-child {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .ag-step {
+    font-size: 12px;
+  }
+}
+
+/* ---------- The line after the last project ---------- */
+
+.more-work {
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.more-work p {
+  margin-bottom: 0;
 }
 
 /* ---------- Experience ---------- */
@@ -2447,6 +2481,17 @@ button {
   background: var(--accent);
 }
 
+.cv-lead {
+  max-width: 68ch;
+  margin: 0 0 16px;
+}
+
+.cv-award {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
 .cv-courses {
   margin: 0;
   max-width: 78ch;
@@ -2454,138 +2499,62 @@ button {
   color: var(--ink-3);
 }
 
-/* ---------- Skills pipeline ---------- */
+/* ---------- Technical skills ---------- */
 
-/* Five steps on one line; a dot (script.js) runs along it and lights each node */
-.pp {
-  position: relative;
-}
-
-.pp-steps {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0 clamp(18px, 2.6vw, 40px);
+/* One row per category: its name, the skills, the projects that show them */
+.skill-rows {
   list-style: none;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--ink);
 }
 
-.pp-steps::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--ink);
+.skill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 4fr);
+  gap: 8px clamp(24px, 4vw, 56px);
+  align-items: baseline;
+  padding: clamp(20px, 2.4vw, 28px) 0;
+  border-bottom: 1px solid var(--rule);
 }
 
-.pp-step {
-  position: relative;
-  padding-top: 40px;
+.skill-name {
+  font-size: clamp(1.3rem, 1.75vw, 1.5rem);
+  line-height: 1.15;
+  font-variation-settings: "opsz" 48;
 }
 
-.pp-node {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  background: var(--paper);
-  transition: background-color 0.35s, border-color 0.35s;
+.skill-list,
+.skill-refs {
+  margin: 0;
 }
 
-.pp-node.is-lit {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.pp-title {
-  font-size: clamp(1.55rem, 2.3vw, 2.1rem);
-  font-weight: 450;
-  line-height: 1.05;
-  letter-spacing: -0.022em;
-  font-variation-settings: "opsz" 110, "SOFT" 30;
-}
-
-.pp-sub {
-  margin: 6px 0 0;
-  font-family: var(--f-display);
-  font-size: 1.05rem;
-  font-style: italic;
-  color: var(--ink-3);
-  font-variation-settings: "opsz" 40, "SOFT" 50, "WONK" 1;
-}
-
-.pp-tools {
-  list-style: none;
-  margin: 18px 0 0;
-  padding: 14px 0 0;
-  border-top: 1px solid var(--rule);
-  font-size: 15.5px;
-  line-height: 1.9;
-}
-
-.pp-refs {
-  margin: 16px 0 0;
-  font-family: var(--f-mono);
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-
-.pp-r a {
-  color: var(--ink-2);
-  text-decoration: none;
-}
-
-.pp-r a:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.pp-r .z {
-  font-family: var(--f-text);
-  font-size: 13px;
-}
-
-.pp-packet {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.pp + .also {
-  max-width: none;
-}
-
-.also {
+.skill-refs {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px 28px;
-  max-width: 1040px;
-  margin-top: 28px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule);
-}
-
-.also-label {
-  margin: 3px 0 0;
+  gap: 0 12px;
+  align-items: baseline;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
-.also-list {
-  margin: 0;
+.skill-refs .mono {
+  font-size: 11px;
+}
+
+.skill-refs a {
   color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  transition: color 0.2s, text-decoration-color 0.2s;
+}
+
+.skill-refs a:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
 }
 
 /* ---------- About ---------- */
@@ -2599,8 +2568,6 @@ button {
 
 .about-photo {
   margin: 0;
-  position: sticky;
-  top: var(--stick-top, calc(var(--head-h) + 24px));
 }
 
 .about-photo img {
@@ -2626,96 +2593,8 @@ button {
   font-size: 11px;
 }
 
-.pull {
-  margin: 0 0 30px;
-}
-
-.pull p {
-  margin: 0;
-  font-family: var(--f-display);
-  font-size: clamp(1.6rem, 2.9vw, 2.5rem);
-  line-height: 1.14;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  font-variation-settings: "opsz" 72, "SOFT" 50, "WONK" 1;
-}
-
-.pull p::before {
-  content: "“";
-  color: var(--accent);
-}
-
-.pull p::after {
-  content: "”";
-  color: var(--accent);
-}
-
 .about-copy > p {
   max-width: 64ch;
-  color: var(--ink-2);
-}
-
-.facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin: 28px 0 0;
-  border-top: 1px solid var(--ink);
-}
-
-.facts div {
-  padding: 14px 16px 14px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.facts dt {
-  color: var(--ink-3);
-  font-size: 11px;
-}
-
-.facts dd {
-  margin: 4px 0 0;
-  font-size: 16px;
-}
-
-.recognition {
-  margin-top: 28px;
-}
-
-.recognition-label {
-  margin: 0 0 8px;
-  color: var(--ink-3);
-}
-
-.recognition ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.recognition li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.recognition a {
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-.recognition a:hover {
-  color: var(--accent);
-}
-
-.recognition span {
-  color: var(--ink-3);
-  font-size: 14.5px;
 }
 
 /* ---------- Contact ---------- */
@@ -2737,6 +2616,7 @@ button {
   line-height: 0.94;
   font-weight: 400;
   letter-spacing: -0.04em;
+  word-spacing: 0.06em;
   font-variation-settings: "opsz" 144, "SOFT" 60;
 }
 
@@ -2766,7 +2646,7 @@ button {
   border: 0;
   border-bottom: 2px solid var(--ink);
   font-family: var(--f-display);
-  font-size: clamp(1.15rem, 3.7vw, 2.8rem);
+  font-size: clamp(min(1.15rem, 5.5vw), 3.7vw, 2.8rem);
   font-weight: 400;
   text-align: left;
   letter-spacing: -0.01em;
@@ -2910,6 +2790,7 @@ button {
   font-size: clamp(2.2rem, 10vw, 4rem);
   line-height: 1.05;
   letter-spacing: -0.03em;
+  word-spacing: 0.06em;
   text-decoration: none;
   font-variation-settings: "opsz" 144, "SOFT" 60;
 }
@@ -2928,6 +2809,7 @@ button {
 .index-dialog[open] .index-list li:nth-child(3) { animation-delay: 80ms; }
 .index-dialog[open] .index-list li:nth-child(4) { animation-delay: 120ms; }
 .index-dialog[open] .index-list li:nth-child(5) { animation-delay: 160ms; }
+.index-dialog[open] .index-list li:nth-child(6) { animation-delay: 200ms; }
 
 .index-sub {
   list-style: none;
@@ -2979,7 +2861,7 @@ button {
   color: var(--accent);
 }
 
-/* Fig. 3: a guide at the nearest year, its points enlarged */
+/* Figs. 2 and 8: a guide at the nearest point, its dots enlarged */
 .hover-guide {
   stroke: var(--ink-3);
   stroke-width: 1;
@@ -3118,40 +3000,9 @@ button {
     grid-template-columns: 96px minmax(0, 1fr);
   }
 
-  .plate {
-    position: relative;
-    top: auto;
-  }
-
-  .pp-steps {
+  .finding-pair,
+  .skill-row {
     grid-template-columns: 1fr;
-    gap: 34px;
-    padding-left: 38px;
-  }
-
-  .pp-steps::before {
-    top: 6px;
-    bottom: 6px;
-    left: 8px;
-    right: auto;
-    width: 2px;
-    height: auto;
-  }
-
-  .pp-step {
-    padding-top: 0;
-  }
-
-  .pp-node {
-    top: 6px;
-    left: -38px;
-  }
-
-  .pp-tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 16px;
-    line-height: 1.6;
   }
 
   .fig-one-head {
@@ -3169,8 +3020,10 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .finding-grid {
-    grid-template-columns: 1fr;
+  /* minmax(0, ...): an open number table scrolls in its own box instead of widening the page */
+  .finding-grid,
+  .finding-flip .finding-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .finding-flip .finding-copy {
@@ -3218,12 +3071,16 @@ button {
 
   .step-card {
     max-width: none;
-    padding: 18px 18px 6px;
+    padding: 18px 18px 22px;
     background: var(--paper);
     border: 1px solid var(--rule-2);
     border-radius: 4px;
     box-shadow: var(--shadow);
     opacity: 1;
+  }
+
+  .step-card > :last-child {
+    margin-bottom: 0;
   }
 
   .ledger {
@@ -3239,22 +3096,11 @@ button {
     border-top: 1px solid var(--rule);
   }
 
-  .on-file-item {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .on-file-desc {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
   .about {
     grid-template-columns: 1fr;
   }
 
   .about-photo {
-    position: relative;
-    top: auto;
     max-width: 340px;
   }
 
@@ -3312,8 +3158,17 @@ button {
     font-size: 3rem;
   }
 
-  .finding-dek {
+  .finding .finding-plain {
     font-size: 17px;
+  }
+
+  .finding-stat {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .finding-stat > span {
+    flex: none;
   }
 
   .waffles {
@@ -3341,26 +3196,6 @@ button {
     grid-row: 2;
   }
 
-  .dp-row,
-  .dp-axis {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 12px;
-  }
-
-  .dp-track {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .dp-axis > :first-child,
-  .dp-axis > :last-child {
-    display: none;
-  }
-
-  .dp-axis-scale {
-    grid-column: 1 / -1;
-  }
-
   .sc-row,
   .sc-axis {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -3378,6 +3213,10 @@ button {
 
   .sc-axis-scale {
     grid-column: 1 / -1;
+  }
+
+  .sc-axis-scale span:first-child {
+    transform: none;
   }
 
   .bar-row {
@@ -3446,13 +3285,11 @@ button {
   .cv-row {
     grid-template-columns: 1fr;
   }
+}
 
-  .also {
-    grid-template-columns: 1fr;
-  }
-
-  .facts {
-    grid-template-columns: 1fr;
+@media (max-width: 480px) {
+  .about-photo {
+    max-width: none;
   }
 }
 
@@ -3470,6 +3307,46 @@ button {
   .about-photo img {
     filter: none;
   }
+}
+
+/* ---------- Without JavaScript ---------- */
+
+/* script.js draws the charts. Without it each one gives its description as text, bars and steps
+   show in full, and the empty tables and the buttons go. */
+html:not(.js) [data-chart][aria-label]:empty,
+html:not(.js) [data-chart="readout"] {
+  height: auto;
+  min-height: 0;
+  padding: 10px 0;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+html:not(.js) [data-chart][aria-label]:empty::before,
+html:not(.js) [data-chart="readout"]::before {
+  content: attr(aria-label);
+}
+
+html:not(.js) [data-chart="readout"] > *,
+html:not(.js) .waffle,
+html:not(.js) .numbers:not(.tech),
+html:not(.js) .rd-switch,
+html:not(.js) .seg,
+html:not(.js) .edition-toggle,
+html:not(.js) .index-button,
+html:not(.js) .email-hint,
+html:not(.js) .js-only {
+  display: none;
+}
+
+html:not(.js) .step-card {
+  opacity: 1;
+}
+
+html:not(.js) .bar-fill,
+html:not(.js) .ba-before,
+html:not(.js) .ba-after {
+  width: calc(var(--v) * 100%);
 }
 
 /* ---------- Motion and print ---------- */
@@ -3496,8 +3373,8 @@ button {
   .tip,
   .toast,
   .fig-one-controls,
-  .numbers summary,
-  .pp-packet,
+  .numbers:not(.tech) summary,
+  .numbers.tech summary::before,
   .back-top {
     display: none !important;
   }
@@ -3517,14 +3394,134 @@ button {
     transform: none !important;
   }
 
-  .scrolly-figure,
-  .plate,
-  .about-photo {
+  .scrolly-figure {
     position: static;
     height: auto;
   }
 
+  /* On screen the steps are a screen apart so the chart can change between them */
+  .scrolly-steps,
+  .step,
+  .step:first-child {
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .step-card {
+    max-width: none;
+    margin-bottom: 14px;
+    box-shadow: none;
+  }
+
+  .plate,
+  .sfig,
+  .fig-one-plot,
+  .step-card,
+  .skill-row {
+    break-inside: avoid;
+  }
+
+  h2,
+  h3,
+  h4,
+  .finding-meta {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  /* Nothing half drawn on paper */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Fig. 6: the lines are measured on the screen's layout, so on paper each gap gets a plain arrow instead,
+     and no box is lit */
+  .loop-track {
+    display: none;
+  }
+
+  .loop-step {
+    position: relative;
+  }
+
+  .loop-step.is-active,
+  .loop-step.is-hot {
+    border-color: var(--rule-2);
+    box-shadow: none;
+    transform: none;
+  }
+
+  .loop-step.is-active .loop-n,
+  .loop-step.is-hot .loop-n {
+    color: var(--ink-3);
+  }
+
+  .loop-step::after {
+    --turn: 45deg;
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 13px);
+    width: 7px;
+    height: 7px;
+    border: solid var(--ink-3);
+    border-width: 1.5px 1.5px 0 0;
+    transform: translate(-50%, -50%) rotate(var(--turn)) translate(-25%, 25%);
+  }
+
+  .loop-step:nth-child(3)::after {
+    --turn: 135deg;
+    top: calc(100% + 15px);
+    left: 50%;
+  }
+
+  .loop-step:nth-child(4)::after,
+  .loop-step:nth-child(5)::after {
+    --turn: 225deg;
+    left: -13px;
+  }
+
+  .loop-step:nth-child(6)::after {
+    --turn: 315deg;
+    top: -15px;
+    left: 50%;
+  }
+
+  /* script.js opens the technical details for printing; this does it where the script doesn't run */
+  .tech::details-content {
+    content-visibility: visible;
+  }
+
   .numbers {
     display: block;
+  }
+}
+
+/* Small paper gets the phone's two columns */
+@media print and (max-width: 640px) {
+  .loop-step:nth-child(1)::after {
+    left: calc(100% + 11px);
+  }
+
+  .loop-step:nth-child(2)::after,
+  .loop-step:nth-child(3)::after {
+    --turn: 135deg;
+    top: calc(100% + 13px);
+    left: 50%;
+  }
+
+  .loop-step:nth-child(4)::after {
+    left: -11px;
+  }
+
+  .loop-step:nth-child(5)::after,
+  .loop-step:nth-child(6)::after {
+    --turn: 315deg;
+    top: -13px;
+    left: 50%;
   }
 }
