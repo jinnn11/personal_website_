@@ -201,7 +201,7 @@
   // budgets, r = 1): incremental visits per 1,000 evaluation users when a ranking targets its top 1%, 2%, ..., 50%
   var CR_UPLIFT = [2.79, 4.37, 5.63, 6.51, 7.25, 7.74, 8.11, 8.45, 8.60, 8.75, 8.96, 9.18, 9.24, 9.38, 9.47, 9.53, 9.65, 9.77, 9.87, 9.93,
     10.03, 10.06, 10.10, 10.13, 10.16, 10.18, 10.13, 10.18, 10.21, 10.22, 10.22, 10.25, 10.25, 10.25, 10.26, 10.29, 10.29, 10.34, 10.35, 10.34,
-    10.34, 10.33, 10.36, 10.39, 10.42, 10.42, 10.43, 10.42, 10.43, 10.43];   // best uplift model (ITT*, DR-learner)
+    10.34, 10.33, 10.36, 10.39, 10.42, 10.42, 10.43, 10.42, 10.43, 10.43];   // chosen uplift model (ITT*, DR-learner; picked on validation)
   var CR_REACH = [1.55, 2.66, 3.54, 4.23, 4.97, 5.50, 6.08, 6.65, 7.10, 7.52, 7.77, 7.98, 8.21, 8.45, 8.69, 8.82, 8.97, 9.10, 9.16, 9.21,
     9.29, 9.33, 9.42, 9.60, 9.66, 9.72, 9.76, 9.84, 9.90, 9.97, 9.96, 9.97, 9.97, 9.99, 9.99, 10.09, 10.11, 10.16, 10.15, 10.23,
     10.25, 10.28, 10.32, 10.37, 10.39, 10.41, 10.44, 10.50, 10.53, 10.54];   // reach model fit on treated non-visitors (P4b)
@@ -1653,7 +1653,7 @@
     var host = $('[data-chart="curve"]');
     if (!host) return;
     var N = CR_UPLIFT.length, XMAX = N, YMAX = 11;
-    var SERIES = [[CR_UPLIFT, "pt-cor", "Best uplift model"], [CR_REACH, "pt-pub", "Only predicts who sees the ad"], [CR_RANDOM, "pt-rand", "Random"]];
+    var SERIES = [[CR_UPLIFT, "pt-cor", "Chosen uplift model"], [CR_REACH, "pt-pub", "Only predicts who sees the ad"], [CR_RANDOM, "pt-rand", "Random"]];
     var svg = svgEl("svg", { class: "chart-svg", "aria-hidden": "true" }, host);
     var gGrid = svgEl("g", null, svg);
     var gLines = svgEl("g", null, svg);
@@ -1695,8 +1695,8 @@
       svgEl("line", { class: "mark-line", x1: x10, x2: x10, y1: m.t, y2: H - m.b }, gMark);
       SERIES.forEach(function (s) { svgEl("circle", { class: s[1], cx: x10, cy: Y(s[0][9]), r: 3.5 }, gMark); });
       var wide = W >= 470;
-      var note = wide ? ["At 10% of users, the model that only predicts", "who sees the ad gets 84% of the best model’s gain"] :
-        ["At 10% of users, reach alone", "gets 84% of the best gain"];
+      var note = wide ? ["At 10% of users, the model that only predicts", "who sees the ad gets 84% of the chosen model’s gain"] :
+        ["At 10% of users, reach alone", "gets 84% of the model’s gain"];
       note.forEach(function (s, k) {
         svgText(gMark, { class: "t-text halo" + (k ? "" : " t-ink t-strong"), x: x10 + 9, y: (Y(6.7) + k * 16).toFixed(1) }, s);
       });
@@ -1734,11 +1734,11 @@
     draw();
     redrawOnResize(host, draw);
 
-    table("curve", ["Users targeted", "Best uplift model", "Only predicts who sees the ad", "Random"],
+    table("curve", ["Users targeted", "Chosen uplift model", "Only predicts who sees the ad", "Random"],
       [1, 5, 10, 20, 30, 40, 50].map(function (u) {
         return [u + "%", CR_UPLIFT[u - 1].toFixed(2), CR_REACH[u - 1].toFixed(2), CR_RANDOM[u - 1].toFixed(2)];
       }),
-      "Extra visits per 1,000 test users, on Criteo’s released data, with the pre-registered estimator. At 10%, the reach-only model gets 83.9% of the best uplift model’s gain over random targeting.");
+      "Extra visits per 1,000 test users, on Criteo’s released data, with the pre-registered estimator. At 10%, the reach-only model gets 83.9% of the chosen uplift model’s gain over random targeting.");
   }
 
   /* ------------------------------------------------------------------

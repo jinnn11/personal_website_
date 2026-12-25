@@ -84,7 +84,7 @@
             <span class="edition-icon" aria-hidden="true"></span>
             <span class="edition-label">Day</span>
           </button>
-          <a class="pill" href="assets/swaminathan_resume.pdf?v=20261223b" target="_blank" rel="noreferrer">Résumé</a>
+          <a class="pill" href="assets/swaminathan_resume.pdf?v=20261225" target="_blank" rel="noreferrer">Résumé</a>
           <button class="index-button" type="button" data-open-index aria-haspopup="dialog" aria-controls="index-dialog">Index</button>
         </div>
       </div>
@@ -101,7 +101,7 @@
             <p class="front-sub">I like building things, questioning assumptions and figuring out why something works the way it does.</p>
             <p class="front-cta">
               <a class="front-btn" href="#findings">Explore my work <span aria-hidden="true">↓</span></a>
-              <a class="text-link" href="assets/swaminathan_resume.pdf?v=20261223b" target="_blank" rel="noreferrer">Résumé</a>
+              <a class="text-link" href="assets/swaminathan_resume.pdf?v=20261225" target="_blank" rel="noreferrer">Résumé</a>
               <a class="text-link" href="mailto:sankaranswaminathan21@gmail.com">Email</a>
             </p>
           </div>
@@ -138,7 +138,7 @@
               <h4 class="finding-how mono">The question</h4>
               <p class="finding-plain">
                 A home-value model gives a price, and a careful one also gives a range the sale price should
-                land in, say 90% of the time. I built one on about 397,000 home sales in Cook County, Illinois
+                land in, say 90% of the time. I built one on about 373,000 home sales in Cook County, Illinois
                 (the Chicago area), using the county assessor’s public data, and tested it the way it would be
                 used: each year predicted only from the years before. Did the ranges hold?
               </p>
@@ -229,11 +229,11 @@
                 assigned to see ads were actually shown one. I wanted to know what that does to targeting.
               </p>
               <h4 class="finding-how mono">What I found</h4>
-              <p class="finding-stat"><strong>84%</strong> <span>of the best uplift model’s gain, from a model that only predicts who will be shown the ad</span></p>
+              <p class="finding-stat"><strong>84%</strong> <span>of the chosen uplift model’s gain, from a model that only predicts who will be shown the ad</span></p>
               <p class="finding-plain">
                 Mostly who sees it. When the top 10% of people are targeted, a simple model that only predicts
-                who will be shown an ad gets most of the best uplift model’s gain over random targeting, so most
-                of what the best one finds is reach, not persuasion. I also found that a common correction to
+                who will be shown an ad gets most of the chosen uplift model’s gain over random targeting, so
+                most of what that model finds is reach, not persuasion. I also found that a common correction to
                 this dataset may be removing part of the ad’s real effect.
               </p>
               <details class="numbers tech">
@@ -270,12 +270,12 @@
               <p class="plate-title" id="f7-fig-title">Extra site visits from targeting the top share of users</p>
               <p class="plate-sub">Per 1,000 users in the 4.2-million-user test set</p>
               <ul class="legend legend-small" aria-hidden="true">
-                <li><span class="key key-cor"></span>Best uplift model</li>
+                <li><span class="key key-cor"></span>Chosen uplift model</li>
                 <li><span class="key key-pub"></span>Only predicts who sees the ad</li>
                 <li><span class="key key-dash"></span>Random</li>
               </ul>
               <div class="curve" data-chart="curve" role="img"
-                aria-label="Extra visits per 1,000 users by share of users targeted, from 1 to 50 percent. At 10 percent: best uplift model 8.75, a model that only predicts who sees the ad 7.52, random targeting 1.12. The reach-only model gets 84 percent of the best model’s gain over random."></div>
+                aria-label="Extra visits per 1,000 users by share of users targeted, from 1 to 50 percent. At 10 percent: chosen uplift model 8.75, a model that only predicts who sees the ad 7.52, random targeting 1.12. The reach-only model gets 84 percent of the chosen model’s gain over random."></div>
               <p class="plate-title plate-title-2">The ad’s measured lift in visits, three ways</p>
               <div class="bars" data-bars>
                 <div class="bar-row" data-tip="&lt;strong&gt;Pre-registered estimator&lt;/strong&gt;+27.7% (95% interval +26.7 to +28.6)">
@@ -335,7 +335,7 @@
                     ask for revenue and net income as printed, plus their unit, and to do the conversion in code.
                   </p>
                   <p>
-                    I then fine-tuned Qwen3-8B with LoRA on 2,000 releases labeled from those filings: on 37
+                    I then fine-tuned Qwen3-8B with LoRA on 400 releases labeled from those filings: on 37
                     companies it never saw, accuracy rose from 89.1% to 99.2%, with the test plan fixed before
                     any test prediction. Served with vLLM on one H100 at 8-bit precision (FP8), it reads 6,143
                     releases an hour for $0.56 per 1,000 while the GPU is kept busy, against $1.24 to $24.11 for
@@ -932,7 +932,7 @@
                 </div>
               </div>
               <div class="zero-row">
-                <div class="zero-dots" data-zero="51" role="img" aria-label="Paired spatial queries: 0 of 51 correct"></div>
+                <div class="zero-dots" data-zero="51" role="img" aria-label="Left/right prompt pairs: 0 of 51 with both sides right"></div>
                 <p class="zero-label"><strong>0 of 51</strong> left/right pairs with both sides right</p>
               </div>
               <p class="plate-title plate-title-2">Misses that picked the object the prompt ruled out</p>
@@ -1146,7 +1146,7 @@
             <li><a href="mailto:sankaranswaminathan21@gmail.com">Write an email <span aria-hidden="true">↗</span></a></li>
             <li><a href="https://www.linkedin.com/in/swaminathan-sankaran-02643524b/" target="_blank" rel="noreferrer">LinkedIn <span aria-hidden="true">↗</span></a></li>
             <li><a href="https://github.com/jinnn11" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a></li>
-            <li><a href="assets/swaminathan_resume.pdf?v=20261223b" target="_blank" rel="noreferrer">Résumé <span aria-hidden="true">↗</span></a></li>
+            <li><a href="assets/swaminathan_resume.pdf?v=20261225" target="_blank" rel="noreferrer">Résumé <span aria-hidden="true">↗</span></a></li>
           </ul>
         </div>
       </section>
@@ -1186,7 +1186,7 @@
           <li><a href="#finding-probes" data-close-index>Grounding probes</a></li>
         </ul>
         <div class="index-foot">
-          <a href="assets/swaminathan_resume.pdf?v=20261223b" target="_blank" rel="noreferrer">Résumé ↗</a>
+          <a href="assets/swaminathan_resume.pdf?v=20261225" target="_blank" rel="noreferrer">Résumé ↗</a>
           <a href="https://www.linkedin.com/in/swaminathan-sankaran-02643524b/" target="_blank" rel="noreferrer">LinkedIn ↗</a>
           <a href="https://github.com/jinnn11" target="_blank" rel="noreferrer">GitHub ↗</a>
         </div>
@@ -1196,6 +1196,6 @@
     <div class="tip" role="tooltip" hidden></div>
     <div class="toast" role="status" aria-live="polite"></div>
 
-    <script src="script.js?v=b12" defer></script>
+    <script src="script.js?v=b13" defer></script>
   </body>
 </html>
